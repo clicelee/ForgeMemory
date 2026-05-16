@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+
+# Docker
+.dockerignore
+
+# Database & Vectors
+data/
+chroma/
+postgres_data/
+whisper_cache/
+*.db
+*.sqlite
+
+# AI Local Development & Docs (Mandatory Ignore)
+docs/
+.obsidian/
+
+# IDEs & Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Sensitive Information
+*.key
+*.pem
+*.cert
+*.p12
+*.pfx
+secrets.json
+auth.json
+credentials.json
