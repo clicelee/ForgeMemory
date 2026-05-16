@@ -5,7 +5,7 @@ from typing import Optional
 
 class STTPipeline:
     def __init__(self):
-        self.model_size = os.getenv("WHISPER_MODEL_SIZE", "base")
+        self.model_size = os.getenv("WHISPER_MODEL_SIZE", "tiny")
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self._model = None
 
