@@ -10,12 +10,12 @@ Built at **Hack Michigan 2026** · Powered by IBM watsonx + Granite LLM
 
 ## The Problem
 
-Michigan's skilled trades workforce is aging out faster than it can be replaced:
+Michigan is facing a critical "Tribal Knowledge Crisis" as its skilled workforce retires:
 
-- **60%** of Michigan's skilled trades workforce is over age 55 *(Michigan Dept. of Labor, 2026)*
-- **40–50%** of maintenance & reliability workers will hit retirement age within 5 years *(MaintainX, 2025)*
-- **$92B/year** lost in U.S. manufacturing from downtime — 23% caused by human error *(BLS / Korra AI, 2025)*
-- **$31.5B/year** lost by Fortune 500 companies due to failed knowledge sharing *(Harvard Business Review)*
+- **Growing Shortage**: Michigan has a growing skilled trades shortage, and official state materials say the shortage is expected to continue through 2030.
+- **Retirement Wave**: MaintainX reported that **40–50%** of the maintenance and reliability workforce will reach retirement age within five years.
+- **Financial Impact**: Harvard Business Review reported that Fortune 500 companies lose a combined **$31.5 billion per year** from employees failing to share knowledge.
+- **Efficiency Loss**: New hires often take months to reach full productivity because the "implicit" and "tacit" knowledge of veterans is never documented.
 
 The manuals tell you how to run the machine. They don't tell you what Bob does when it makes *that* sound.
 
