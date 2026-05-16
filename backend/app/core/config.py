@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     RAG_TOP_K: int = 5
     CHUNK_SIZE: int = 512
     CHUNK_OVERLAP: int = 64
-    WHISPER_MODEL_SIZE: str = "tiny"
+    WHISPER_MODEL_SIZE: str = "base"
     
     # Backend Settings
     CORS_ORIGINS: List[str] = ["http://localhost:3000", "http://localhost:5173"]
