@@ -42,18 +42,6 @@ const Navbar = () => {
                 )
               })}
             </div>
-            
-            <div className="h-6 w-px bg-gray-200 hidden lg:block"></div>
-            
-            <div className="flex items-center gap-3">
-               <div className="flex items-center gap-2 px-3 py-1 bg-sage-100 rounded-full border border-sage-200">
-                  <span className="relative flex h-1.5 w-1.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-green-600"></span>
-                  </span>
-                  <span className="text-[9px] font-bold text-sage-700 uppercase tracking-widest">Live: Hack MI 2026</span>
-               </div>
-            </div>
           </div>
         </div>
       </div>
