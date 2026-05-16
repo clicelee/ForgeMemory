@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Upload, FileText, CheckCircle2, AlertCircle } from 'lucide-react'
 import VoiceRecorder from '../components/VoiceRecorder'
 import { ingestText, ingestFile, ingestVoice } from '../lib/api'
+import { clsx } from 'clsx'
 
 const CapturePage = () => {
   const [title, setTitle] = useState('')
