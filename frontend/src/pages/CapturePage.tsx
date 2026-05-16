@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Upload, FileText, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Upload, FileText, CheckCircle2, AlertCircle, X } from 'lucide-react'
 import VoiceRecorder from '../components/VoiceRecorder'
 import { ingestText, ingestFile, ingestVoice } from '../lib/api'
 import { clsx } from 'clsx'
@@ -8,9 +8,23 @@ const CapturePage = () => {
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [category, setCategory] = useState('Maintenance')
-  const [file, setFile] = useState<File | null>(null)
+  
+  // Attachments can be a file or a voice blob. We only allow one attachment at a time for simplicity.
+  const [attachedFile, setAttachedFile] = useState<File | null>(null)
+  const [attachedVoice, setAttachedVoice] = useState<Blob | null>(null)
+
   const [isDragging, setIsDragging] = useState(false)
   const [status, setStatus] = useState<'idle' | 'uploading' | 'success' | 'error'>('idle')
+  const [errorMessage, setErrorMessage] = useState('')
+
+  const categories = [
+    'Maintenance',
+    'Safety',
+    'Operations',
+    'Quality Control',
+    'Logistics',
+    'General'
+  ]
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault()
@@ -25,43 +39,52 @@ const CapturePage = () => {
     e.preventDefault()
     setIsDragging(false)
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      setFile(e.dataTransfer.files[0])
+      setAttachedFile(e.dataTransfer.files[0])
+      setAttachedVoice(null)
     }
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0])
+      setAttachedFile(e.target.files[0])
+      setAttachedVoice(null)
     }
   }
-  const [errorMessage, setErrorMessage] = useState('')
-  const [mode, setMode] = useState<'text' | 'file' | 'voice'>('text')
 
-  const categories = [
-    'Maintenance',
-    'Safety',
-    'Operations',
-    'Quality Control',
-    'Logistics',
-    'General'
-  ]
+  const handleVoiceComplete = (blob: Blob) => {
+    setAttachedVoice(blob)
+    setAttachedFile(null)
+  }
+
+  const clearAttachment = () => {
+    setAttachedFile(null)
+    setAttachedVoice(null)
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!title) return alert('Please enter a title')
+    if (!content && !attachedFile && !attachedVoice) return alert('Please provide text content or an attachment')
     
     setStatus('uploading')
     setErrorMessage('')
     try {
-      if (mode === 'text') {
+      if (attachedVoice) {
+        await ingestVoice(title, attachedVoice, category, content)
+      } else if (attachedFile) {
+        // If the user uploads an audio file (e.g. .wav, .mp3), we send it to ingestVoice for audio processing
+        if (attachedFile.type.startsWith('audio/') || attachedFile.name.endsWith('.wav') || attachedFile.name.endsWith('.mp3')) {
+          await ingestVoice(title, attachedFile, category, content)
+        } else {
+          await ingestFile(title, attachedFile, category, content)
+        }
+      } else {
         await ingestText(title, content, category)
-      } else if (mode === 'file' && file) {
-        await ingestFile(title, file, category)
       }
       setStatus('success')
       setTitle('')
       setContent('')
-      setFile(null)
+      clearAttachment()
       setTimeout(() => setStatus('idle'), 3000)
     } catch (err: any) {
       console.error(err)
@@ -70,49 +93,13 @@ const CapturePage = () => {
     }
   }
 
-  const handleVoiceComplete = async (blob: Blob) => {
-    if (!title) return alert('Please enter a title before recording')
-    setStatus('uploading')
-    setErrorMessage('')
-    try {
-      await ingestVoice(title, blob, category)
-      setStatus('success')
-      setTitle('')
-      setTimeout(() => setStatus('idle'), 3000)
-    } catch (err: any) {
-      console.error(err)
-      setErrorMessage(err.response?.data?.detail || 'Unexpected error occurred during voice ingestion.')
-      setStatus('error')
-    }
-  }
-
   return (
-    <div className="max-w-2xl mx-auto">
+    <div className="max-w-2xl mx-auto pb-12">
       <h2 className="text-3xl font-bold mb-8 text-gray-900">Capture New Knowledge</h2>
       
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-        <div className="flex border-b">
-          <button 
-            onClick={() => setMode('text')}
-            className={`flex-1 py-4 text-sm font-semibold ${mode === 'text' ? 'bg-primary-50 text-primary-700 border-b-2 border-primary-700' : 'text-gray-500'}`}
-          >
-            Text Input
-          </button>
-          <button 
-            onClick={() => setMode('file')}
-            className={`flex-1 py-4 text-sm font-semibold ${mode === 'file' ? 'bg-primary-50 text-primary-700 border-b-2 border-primary-700' : 'text-gray-500'}`}
-          >
-            File Upload
-          </button>
-          <button 
-            onClick={() => setMode('voice')}
-            className={`flex-1 py-4 text-sm font-semibold ${mode === 'voice' ? 'bg-primary-50 text-primary-700 border-b-2 border-primary-700' : 'text-gray-500'}`}
-          >
-            Voice Note
-          </button>
-        </div>
-
-        <div className="p-8">
+        <form onSubmit={handleSubmit} className="p-8">
+          
           <div className="grid grid-cols-2 gap-4 mb-6">
             <div>
               <label className="block text-sm font-bold text-gray-700 mb-2">Title</label>
@@ -120,7 +107,7 @@ const CapturePage = () => {
                 type="text" 
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., Database Connection Setup"
+                placeholder="e.g., Press machine grinding noise"
                 className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all text-gray-900 bg-white"
               />
             </div>
@@ -138,91 +125,86 @@ const CapturePage = () => {
             </div>
           </div>
 
-          {mode === 'text' && (
-            <form onSubmit={handleSubmit}>
-              <div className="mb-6">
-                <label className="block text-sm font-bold text-gray-700 mb-2">Content</label>
-                <textarea 
-                  rows={8}
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  placeholder="Paste your technical notes or SOP content here..."
-                  className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all resize-none text-gray-900 bg-white"
-                />
-              </div>
-              <button 
-                type="submit"
-                disabled={status === 'uploading'}
-                className="w-full bg-primary-600 hover:bg-primary-700 text-white font-bold py-3 rounded-lg transition-colors flex items-center justify-center gap-2"
-              >
-                {status === 'uploading' ? 'Ingesting...' : 'Save Knowledge'}
-                <FileText className="w-5 h-5" />
-              </button>
-            </form>
-          )}
+          <div className="mb-6">
+            <label className="block text-sm font-bold text-gray-700 mb-2">Instructions / Notes</label>
+            <textarea 
+              rows={4}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="If the machine makes this sound, check bolt 3 first..."
+              className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all resize-none text-gray-900 bg-white"
+            />
+          </div>
 
-          {mode === 'file' && (
-            <form onSubmit={handleSubmit}>
-              <div 
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                className={clsx(
-                  "mb-8 p-12 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center transition-all cursor-pointer",
-                  isDragging 
-                    ? "border-primary-500 bg-primary-50 scale-[1.02] shadow-lg shadow-primary-100" 
-                    : "border-gray-300 bg-gray-50 hover:bg-gray-100 hover:border-gray-400",
-                  file && "border-green-400 bg-green-50"
-                )}
-                onClick={() => document.getElementById('file-upload')?.click()}
-              >
-                <input 
-                  id="file-upload"
-                  type="file" 
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-                
-                {file ? (
-                  <div className="flex flex-col items-center text-center">
-                    <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-4">
-                      <CheckCircle2 className="w-8 h-8" />
-                    </div>
-                    <p className="text-sm font-bold text-gray-900">{file.name}</p>
-                    <p className="text-xs text-gray-500 mt-1">{(file.size / 1024 / 1024).toFixed(2)} MB • Click or drag to change</p>
+          <div className="mb-8">
+            <label className="block text-sm font-bold text-gray-700 mb-2">Attachment (Sound or File)</label>
+            
+            {(attachedFile || attachedVoice) ? (
+              <div className="flex items-center justify-between p-4 border border-green-200 bg-green-50 rounded-lg">
+                <div className="flex items-center gap-3">
+                  <CheckCircle2 className="w-6 h-6 text-green-600" />
+                  <div>
+                    <p className="text-sm font-bold text-gray-900">
+                      {attachedFile ? attachedFile.name : 'Recorded Audio.wav'}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      {attachedFile ? `${(attachedFile.size / 1024 / 1024).toFixed(2)} MB` : 'Voice note'}
+                    </p>
                   </div>
-                ) : (
-                  <div className="flex flex-col items-center text-center">
-                    <div className={clsx(
-                      "w-16 h-16 rounded-full flex items-center justify-center mb-4 transition-colors",
-                      isDragging ? "bg-primary-100 text-primary-600" : "bg-gray-200 text-gray-400"
-                    )}>
-                      <Upload className="w-8 h-8" />
-                    </div>
-                    <p className="text-sm font-bold text-gray-700">Click to upload or drag and drop</p>
-                    <p className="mt-2 text-xs text-gray-500">PDF, CSV, TXT, DOCX supported</p>
-                  </div>
-                )}
+                </div>
+                <button 
+                  type="button" 
+                  onClick={clearAttachment}
+                  className="text-gray-400 hover:text-red-500 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
-              <button 
-                type="submit"
-                disabled={status === 'uploading' || !file}
-                className="w-full bg-primary-600 hover:bg-primary-700 text-white font-bold py-4 rounded-xl transition-all shadow-md shadow-primary-100 flex items-center justify-center gap-2 disabled:bg-gray-300 disabled:shadow-none"
-              >
-                {status === 'uploading' ? 'Processing File...' : 'Upload & Ingest'}
-                <Upload className="w-5 h-5" />
-              </button>
-            </form>
-          )}
+            ) : (
+              <div className="grid grid-cols-2 gap-4">
+                <div 
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                  className={clsx(
+                    "p-6 border-2 border-dashed rounded-xl flex flex-col items-center justify-center transition-all cursor-pointer h-full",
+                    isDragging 
+                      ? "border-primary-500 bg-primary-50 scale-[1.02] shadow-lg shadow-primary-100" 
+                      : "border-gray-300 bg-gray-50 hover:bg-gray-100 hover:border-gray-400"
+                  )}
+                  onClick={() => document.getElementById('file-upload')?.click()}
+                >
+                  <input 
+                    id="file-upload"
+                    type="file" 
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
+                  <div className="w-12 h-12 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center mb-3">
+                    <Upload className="w-6 h-6" />
+                  </div>
+                  <p className="text-sm font-bold text-gray-700 text-center">Upload File / Audio</p>
+                </div>
 
-          {mode === 'voice' && (
-            <div className="py-8">
-              <VoiceRecorder 
-                onRecordingComplete={handleVoiceComplete} 
-                isUploading={status === 'uploading'} 
-              />
-            </div>
-          )}
+                <div className="border border-gray-200 rounded-xl p-4 bg-gray-50 flex flex-col items-center justify-center">
+                  <p className="text-sm font-bold text-gray-700 mb-3">Record Machine Sound</p>
+                  <VoiceRecorder 
+                    onRecordingComplete={handleVoiceComplete} 
+                    isUploading={status === 'uploading'} 
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          <button 
+            type="submit"
+            disabled={status === 'uploading'}
+            className="w-full bg-primary-600 hover:bg-primary-700 text-white font-bold py-4 rounded-xl transition-all shadow-md shadow-primary-100 flex items-center justify-center gap-2 disabled:bg-gray-300 disabled:shadow-none"
+          >
+            {status === 'uploading' ? 'Processing...' : 'Save Knowledge'}
+            <FileText className="w-5 h-5" />
+          </button>
 
           {status === 'success' && (
             <div className="mt-6 flex items-center gap-2 text-green-600 bg-green-50 p-4 rounded-lg">
@@ -240,7 +222,7 @@ const CapturePage = () => {
               <p className="text-xs font-medium ml-7">{errorMessage}</p>
             </div>
           )}
-        </div>
+        </form>
       </div>
     </div>
   )

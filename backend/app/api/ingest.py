@@ -70,6 +70,7 @@ async def ingest_knowledge(
 async def ingest_voice(
     title: str = Form(...),
     category: str = Form("General"),
+    content: Optional[str] = Form(None),
     file: UploadFile = File(...),
     db: Session = Depends(get_db)
 ):
@@ -83,7 +84,19 @@ async def ingest_voice(
     try:
         # 1. Transcribe
         try:
-            content = ai_service.transcribe_audio(tmp_path)
+            transcribed_content = ai_service.transcribe_audio(tmp_path)
+            
+            # Combine manually typed content with transcribed text
+            final_content = ""
+            if content and transcribed_content:
+                final_content = f"Instructions/Notes:\n{content}\n\nTranscribed Audio:\n{transcribed_content}"
+            elif content:
+                final_content = content
+            elif transcribed_content:
+                final_content = transcribed_content
+            else:
+                final_content = "Audio recorded with no clear speech or text."
+                
         except Exception as te:
             logging.error(f"STT Error: {str(te)}")
             raise HTTPException(status_code=500, detail=f"Speech-to-Text failed: {str(te)}")
@@ -92,7 +105,7 @@ async def ingest_voice(
         try:
             ai_result = await ai_service.ingest_data(
                 title=title,
-                content=content,
+                content=final_content,
                 category=category,
                 source_type="voice",
                 source_name=file.filename,
@@ -104,7 +117,7 @@ async def ingest_voice(
 
         db_knowledge = db_models.Knowledge(
             title=title,
-            content=content,
+            content=final_content,
             category=category,
             source_type="voice",
             source_name=file.filename,
