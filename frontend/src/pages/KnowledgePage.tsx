@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Search, Database, Calendar, FileText, Mic, FileDigit } from 'lucide-react'
 import { getKnowledgeList } from '../lib/api'
+import { clsx } from 'clsx'
 
 interface Knowledge {
   id: number
