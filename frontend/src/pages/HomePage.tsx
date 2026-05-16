@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { 
   Mic, ShieldAlert, Zap, BrainCircuit, MapPin, 
-  CheckCircle2, Search, Cpu, BarChart3, Users2,
+  ArrowRight, CheckCircle2, Search, Cpu, BarChart3, Users2,
   FileText, ShieldCheck, Activity, Database
 } from 'lucide-react'
 
@@ -28,8 +28,8 @@ const HomePage = () => {
               </p>
               
               <div className="flex flex-col sm:flex-row gap-5 pt-4">
-                <Link to="/capture" className="px-10 py-5 bg-[#004a32] text-white rounded-full font-bold text-xl hover:bg-[#003d29] transition-all shadow-xl text-center">
-                  Start Capturing Expertise
+                <Link to="/capture" className="px-10 py-5 bg-[#004a32] text-white rounded-full font-bold text-xl hover:bg-[#003d29] transition-all shadow-xl text-center inline-flex items-center justify-center gap-2">
+                  Start Capturing Expertise <ArrowRight className="w-6 h-6" />
                 </Link>
                 <div className="flex items-center gap-4 text-gray-500 font-medium">
                   <div className="flex -space-x-2">
@@ -110,7 +110,7 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* 2. The Problem: Aging Workforce */}
+      {/* 2. The Problem: Aging Workforce - Bench "How we help" style */}
       <section className="bg-white py-32 border-y border-gray-100">
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid lg:grid-cols-2 gap-24 items-center">
@@ -180,7 +180,7 @@ const HomePage = () => {
             <div className="space-y-6">
               <div className="text-9xl font-serif font-bold text-[#ece5db] absolute -mt-16 -ml-4 opacity-50 z-0 select-none">2</div>
               <div className="relative z-10 space-y-6 pt-8">
-                <div className="w-14 h-14 bg-[#d6c7b1] text-[#004a32] rounded-2xl flex items-center justify-center shadow-lg">
+                <div className="w-14 h-14 bg-[#d6c7b1] text-[#004a32] rounded-2xl flex items-center justify-center shadow-lg border border-gray-200">
                   <Zap className="w-7 h-7" />
                 </div>
                 <h3 className="text-3xl font-serif font-bold">Structure</h3>
