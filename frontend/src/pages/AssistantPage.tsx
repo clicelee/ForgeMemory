@@ -19,6 +19,7 @@ const AssistantPage = () => {
   const [isLoading, setIsLoading] = useState(false)
   const [showOptions, setShowOptions] = useState(false)
   const [showRecorder, setShowRecorder] = useState(false)
+  const [pendingAudio, setPendingAudio] = useState<{ blob: Blob, name: string } | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -30,21 +31,33 @@ const AssistantPage = () => {
 
   const handleSend = async (textOverride?: string) => {
     const textToSend = textOverride || input
-    if (!textToSend.trim() || isLoading) return
+    if (!textToSend.trim() && !pendingAudio) return
+    if (isLoading) return
 
-    const userMessage: Message = { role: 'user', text: textToSend }
+    const displayQuestion = textToSend || (pendingAudio ? `[Audio Query: ${pendingAudio.name}]` : '')
+    const userMessage: Message = { role: 'user', text: displayQuestion }
     setMessages(prev => [...prev, userMessage])
     setInput('')
     setIsLoading(true)
 
     try {
-      const response = await queryKnowledge(textToSend)
+      let response
+      if (pendingAudio) {
+        // Use multimodal query if audio is attached
+        const queryText = textToSend || "What does this sound indicate?"
+        response = await queryMultimodal(queryText, pendingAudio.blob)
+      } else {
+        // Use standard text query
+        response = await queryKnowledge(textToSend)
+      }
+
       const assistantMessage: Message = { 
         role: 'assistant', 
         text: response.answer,
         context: response.context
       }
       setMessages(prev => [...prev, assistantMessage])
+      setPendingAudio(null) // Clear attachment after success
     } catch (err: any) {
       console.error(err)
       const errorMsg = err.response?.data?.detail || 'Sorry, I encountered an error while processing your request.'
@@ -55,33 +68,20 @@ const AssistantPage = () => {
   }
 
   const handleVoiceComplete = async (blob: Blob) => {
-    setIsLoading(true)
+    setPendingAudio({ blob, name: 'Voice Recording.wav' })
     setShowRecorder(false)
-    try {
-      await ingestVoice("Voice Query", blob)
-      setMessages(prev => [...prev, { role: 'user', text: '(Voice Input Recorded)' }])
-      setMessages(prev => [...prev, { role: 'assistant', text: 'I have processed your voice note and added it to the knowledge base. You can now ask questions about it!' }])
-    } catch (err) {
-      console.error(err)
-    } finally {
-      setIsLoading(false)
-    }
   }
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    setIsLoading(true)
+    setPendingAudio({ blob: file, name: file.name })
     setShowOptions(false)
-    try {
-      await ingestVoice("Audio Upload", file)
-      setMessages(prev => [...prev, { role: 'user', text: `(Uploaded Audio: ${file.name})` }])
-      setMessages(prev => [...prev, { role: 'assistant', text: 'Audio file processed and added to knowledge. How can I help you with this?' }])
-    } catch (err) {
-      console.error(err)
-    } finally {
-      setIsLoading(false)
-    }
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
+
+  const removeAttachment = () => {
+    setPendingAudio(null)
   }
 
   return (
@@ -136,6 +136,24 @@ const AssistantPage = () => {
             <h3 className="text-xl font-bold mb-6 text-center text-gray-900">Record Voice Message</h3>
             <VoiceRecorder onRecordingComplete={handleVoiceComplete} isUploading={isLoading} />
           </div>
+        </div>
+      )}
+
+      {pendingAudio && (
+        <div className="mb-2 flex items-center gap-2 bg-primary-50 border border-primary-100 px-3 py-2 rounded-xl animate-in fade-in slide-in-from-bottom-1">
+          <div className="w-8 h-8 rounded-lg bg-primary-100 text-primary-600 flex items-center justify-center">
+            <Mic className="w-4 h-4" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-bold text-primary-700 truncate">{pendingAudio.name}</p>
+            <p className="text-[10px] text-primary-500 font-medium">Ready to query with this sound</p>
+          </div>
+          <button 
+            onClick={removeAttachment}
+            className="p-1.5 hover:bg-primary-200 text-primary-600 rounded-lg transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
