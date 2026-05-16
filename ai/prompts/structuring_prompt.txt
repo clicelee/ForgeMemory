@@ -1,0 +1,5 @@
+Extract key technical information and structure the following text.
+Return the result in JSON format with fields like 'summary', 'steps', 'components', 'troubleshooting'.
+
+Text: {text}
+JSON:

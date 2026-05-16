@@ -1,0 +1,12 @@
+Generate a Standard Operating Procedure (SOP) based on the following technical knowledge.
+The SOP should include:
+1. Title
+2. Objective
+3. Prerequisites
+4. Step-by-step procedures
+5. Troubleshooting tips
+
+Knowledge:
+{text}
+
+SOP:
