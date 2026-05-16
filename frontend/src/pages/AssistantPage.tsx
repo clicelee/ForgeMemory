@@ -193,7 +193,7 @@ const AssistantPage = () => {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Describe the issue or ask a question..."
-            className="flex-1 bg-transparent py-3 px-2 text-gray-900 placeholder:text-gray-400 outline-none text-sm font-medium"
+            className="flex-1 bg-white py-3 px-2 text-gray-900 placeholder:text-gray-400 outline-none text-sm font-medium"
           />
           
           <button 

@@ -85,7 +85,7 @@ const CapturePage = () => {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Database Connection Setup"
-              className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all text-gray-900"
+              className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all text-gray-900 bg-white"
             />
           </div>
 
@@ -98,7 +98,7 @@ const CapturePage = () => {
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   placeholder="Paste your technical notes or SOP content here..."
-                  className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all resize-none text-gray-900"
+                  className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all resize-none text-gray-900 bg-white"
                 />
               </div>
               <button 
