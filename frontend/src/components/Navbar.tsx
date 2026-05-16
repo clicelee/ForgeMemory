@@ -20,8 +20,16 @@ const Navbar = () => {
             <span className="font-bold text-xl tracking-tight text-gray-900">ForgeMemory</span>
           </Link>
           
-          <div className="flex gap-4">
-            {navItems.map((item) => {
+          <div className="flex items-center gap-6">
+            <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-gray-100 rounded-full border border-gray-200">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-600"></span>
+              </span>
+              <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Hack Michigan 2026</span>
+            </div>
+            <div className="flex gap-2">
+              {navItems.map((item) => {
               const Icon = item.icon
               const isActive = location.pathname === item.path
               return (
