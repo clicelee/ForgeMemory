@@ -11,7 +11,7 @@ RUN apt-get update && apt-get install -y \
     python3-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy requirements
+# Copy requirements from their respective directories
 COPY backend/requirements.txt ./backend_reqs.txt
 COPY ai/requirements.txt ./ai_reqs.txt
 
@@ -25,7 +25,7 @@ RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/wh
 RUN pip install --no-cache-dir -r backend_reqs.txt
 RUN pip install --no-cache-dir -r ai_reqs.txt
 
-# Copy source code
+# Copy source code - using specific paths
 COPY backend/ /app/
 COPY ai/ /app/ai/
 
@@ -34,4 +34,4 @@ RUN mkdir -p /data/chromadb
 
 EXPOSE 8000
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
