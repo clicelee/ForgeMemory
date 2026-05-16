@@ -32,6 +32,7 @@ whisper_cache/
 docs/
 .obsidian/
 tasks.md
+ai/demo_data/
 
 # IDEs & Editors
 .vscode/
