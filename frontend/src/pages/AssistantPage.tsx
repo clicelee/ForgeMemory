@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { Send, User, Bot, Loader2, Plus, Mic, Paperclip, X } from 'lucide-react'
-import { queryKnowledge, ingestVoice } from '../lib/api'
+import { queryKnowledge, queryMultimodal } from '../lib/api'
 import VoiceRecorder from '../components/VoiceRecorder'
 import { clsx } from 'clsx'
 import ReactMarkdown from 'react-markdown'
