@@ -30,9 +30,11 @@ whisper_cache/
 
 # AI Local Development & Docs (Mandatory Ignore)
 docs/
+docs
 .obsidian/
 tasks.md
 ai/demo_data/
+mock_data/
 
 # IDEs & Editors
 .vscode/
