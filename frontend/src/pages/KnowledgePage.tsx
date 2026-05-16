@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Search, Database, Calendar, FileText, Mic, FileDigit } from 'lucide-react'
+import { Search, Database, Calendar, FileText, Mic, FileDigit, X, User, Tag } from 'lucide-react'
 import { getKnowledgeList } from '../lib/api'
 import { clsx } from 'clsx'
 
@@ -18,6 +18,7 @@ const KnowledgePage = () => {
   const [searchTerm, setSearchTerm] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [activeCategory, setActiveCategory] = useState<string>('All')
+  const [selectedItem, setSelectedItem] = useState<Knowledge | null>(null)
 
   useEffect(() => {
     const fetchKnowledge = async () => {
@@ -152,7 +153,10 @@ const KnowledgePage = () => {
                         <span className="text-[10px] bg-gray-100 text-gray-600 px-2 py-1 rounded-md font-bold uppercase">
                           {item.category}
                         </span>
-                        <button className="text-xs font-bold text-primary-600 hover:text-primary-700 transition-colors">
+                        <button 
+                          onClick={() => setSelectedItem(item)}
+                          className="text-xs font-bold text-primary-600 hover:text-primary-700 transition-colors"
+                        >
                           View Details →
                         </button>
                       </div>
@@ -164,6 +168,70 @@ const KnowledgePage = () => {
           </div>
         )}
       </div>
+
+      {/* Detail Modal */}
+      {selectedItem && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-3xl w-full shadow-2xl relative animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
+            <div className="sticky top-0 bg-white z-10 p-6 border-b flex justify-between items-center rounded-t-3xl">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-primary-50 text-primary-600 rounded-xl">
+                  {getSourceIcon(selectedItem.source_type)}
+                </div>
+                <div>
+                  <h3 className="text-xl font-black text-gray-900">{selectedItem.title}</h3>
+                  <div className="flex items-center gap-3 mt-1">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-primary-600 bg-primary-50 px-2 py-0.5 rounded">
+                      {selectedItem.category}
+                    </span>
+                    <span className="text-[10px] text-gray-400 flex items-center gap-1">
+                      <Calendar className="w-3 h-3" />
+                      {new Date(selectedItem.created_at).toLocaleDateString()}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <button 
+                onClick={() => setSelectedItem(null)} 
+                className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+              >
+                <X className="w-6 h-6 text-gray-500" />
+              </button>
+            </div>
+            
+            <div className="p-8 overflow-y-auto flex-1 bg-gray-50/50">
+              <div className="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm">
+                <div className="flex items-center gap-4 mb-8 pb-4 border-b border-gray-100">
+                  <div className="flex items-center gap-2">
+                    <User className="w-4 h-4 text-gray-400" />
+                    <span className="text-sm font-bold text-gray-600">{selectedItem.source_name || 'System'}</span>
+                  </div>
+                  <div className="w-1 h-1 bg-gray-300 rounded-full"></div>
+                  <div className="flex items-center gap-2">
+                    <Tag className="w-4 h-4 text-gray-400" />
+                    <span className="text-sm font-bold text-gray-600">{selectedItem.source_type}</span>
+                  </div>
+                </div>
+                
+                <div className="prose prose-sm max-w-none">
+                  <p className="text-gray-800 leading-relaxed whitespace-pre-wrap font-medium">
+                    {selectedItem.content}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6 bg-white border-t flex justify-end rounded-b-3xl">
+              <button 
+                onClick={() => setSelectedItem(null)}
+                className="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold rounded-xl transition-all"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
