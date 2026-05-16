@@ -30,24 +30,25 @@ const Navbar = () => {
             </div>
             <div className="flex gap-2">
               {navItems.map((item) => {
-              const Icon = item.icon
-              const isActive = location.pathname === item.path
-              return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  className={clsx(
-                    "flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                    isActive 
-                      ? "bg-primary-50 text-primary-700" 
-                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                  )}
-                >
-                  <Icon className="w-4 h-4" />
-                  {item.name}
-                </Link>
-              )
-            })}
+                const Icon = item.icon
+                const isActive = location.pathname === item.path
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    className={clsx(
+                      "flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                      isActive 
+                        ? "bg-primary-50 text-primary-700" 
+                        : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    )}
+                  >
+                    <Icon className="w-4 h-4" />
+                    {item.name}
+                  </Link>
+                )
+              })}
+            </div>
           </div>
         </div>
       </div>
