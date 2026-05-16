@@ -4,13 +4,14 @@ import CapturePage from './pages/CapturePage'
 import AssistantPage from './pages/AssistantPage'
 import KnowledgePage from './pages/KnowledgePage'
 import Navbar from './components/Navbar'
+import FloatingActions from './components/FloatingActions'
 
 function App() {
   return (
     <Router>
       <div className="min-h-screen bg-gray-50 text-gray-900">
         <Navbar />
-        <main className="container mx-auto px-4 py-8">
+        <main className="container mx-auto px-4 py-8 pb-24">
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/capture" element={<CapturePage />} />
@@ -18,6 +19,7 @@ function App() {
             <Route path="/knowledge" element={<KnowledgePage />} />
           </Routes>
         </main>
+        <FloatingActions />
       </div>
     </Router>
   )
