@@ -1,14 +1,20 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
 from app.api import health, ingest, query, knowledge
 import traceback
+import os
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
     openapi_url=f"{settings.API_V1_STR}/openapi.json"
 )
+
+# Ensure static/audio exists and mount it
+os.makedirs("static/audio", exist_ok=True)
+app.mount("/static", StaticFiles(directory="static"), name="static")
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
@@ -26,50 +32,73 @@ async def startup_event():
     from app.core.database import SessionLocal, engine, Base
     from app.models import db_models
     from app.services.ai_service import ai_service
-    import os
-
+    
     # 1. Create database tables
     try:
         print("🛠 Creating database tables...")
         Base.metadata.create_all(bind=engine)
     except Exception as db_e:
         print(f"❌ Database connection failed: {db_e}")
-        # We don't return here so the app can still start (health check works)
     
     # 2. Seed initial data
     db = SessionLocal()
     try:
         count = db.query(db_models.Knowledge).count()
         if count == 0:
-            print("🌱 Seeding initial mock data...")
-            mock_files = [
-                {"title": "Stamping Press Maintenance", "path": "mock_data/bearing_troubleshooting.txt", "type": "text"},
-                {"title": "Common Machinery Issues", "path": "mock_data/common_issues.csv", "type": "file"}
+            print("🌱 Seeding initial demo scenarios...")
+            
+            scenarios = [
+                {
+                    "title": "Press Machine Grinding Noise",
+                    "content": "Instructions/Notes:\nIf the machine makes this high-pitched grinding sound, it's usually bearing wear. Don't run it any longer or you'll damage the shaft. First, check bolt 3 on the main housing. If it's loose, the bearing might still be okay. If it's tight, the bearing is shot and needs replacing.\n\nTranscribed Audio:\n(Simulated transcript for grinding noise)",
+                    "category": "Maintenance",
+                    "source_type": "voice",
+                    "source_name": "bearing_wear_high.wav",
+                    "audio_path": "static/audio/bearing_wear_high.wav"
+                },
+                {
+                    "title": "Line 4 Press Hydraulic Leak",
+                    "content": "Instructions/Notes:\nLine 4 Return Line Leak - Quick Fix\n\nTranscribed Audio:\nHey, this is Bob. I noticed some fluid pooling near the base of the Line 4 press. It wasn't the main hose, just a loose fitting on the return line. If you see this again, don't over-tighten it with a power tool; you'll strip the threads. Just use a standard 14mm wrench and give it a quarter turn. Also, make sure the pressure gauge is showing below 40 PSI before you touch it, or you're gonna get a face full of oil.",
+                    "category": "Safety",
+                    "source_type": "voice",
+                    "source_name": "loose_bolt_knocking.wav", # Using existing wav as placeholder
+                    "audio_path": "static/audio/loose_bolt_knocking.wav"
+                },
+                {
+                    "title": "Historical Bearing Troubleshooting",
+                    "content": "These are the old legacy notes from 2018 regarding bearing issues. Adding this to the new database.\n(Legacy documentation loaded successfully)",
+                    "category": "Maintenance",
+                    "source_type": "text",
+                    "source_name": "manual_input",
+                    "audio_path": None
+                }
             ]
             
-            for file_info in mock_files:
-                path = os.path.join("..", file_info["path"])
-                if os.path.exists(path):
-                    with open(path, "r") as f:
-                        content = f.read()
+            for item in scenarios:
+                try:
+                    # Ingest using local path for Librosa, skips Whisper because text is provided
+                    path_to_audio = item["audio_path"] if item["audio_path"] and os.path.exists(item["audio_path"]) else None
                     
-                    try:
-                        await ai_service.ingest_data(
-                            title=file_info["title"],
-                            content=content,
-                            source_type=file_info["type"],
-                            source_name=os.path.basename(path)
-                        )
-                    except Exception as ai_e:
-                        print(f"⚠️ AI Ingestion failed for {file_info['title']}: {ai_e}")
+                    ai_result = await ai_service.ingest_data(
+                        title=item["title"],
+                        content=item["content"],
+                        category=item["category"],
+                        source_type=item["source_type"],
+                        source_name=item["source_name"],
+                        audio_path=path_to_audio
+                    )
                     
                     db_entry = db_models.Knowledge(
-                        title=file_info["title"],
-                        content=content,
-                        source_type=file_info["type"],
-                        source_name=os.path.basename(path)
+                        title=item["title"],
+                        content=item["content"],
+                        category=item["category"],
+                        source_type=item["source_type"],
+                        source_name=item["source_name"],
+                        structured_data=ai_result.get("structured_data")
                     )
                     db.add(db_entry)
+                except Exception as ai_e:
+                    print(f"⚠️ AI Ingestion failed for {item['title']}: {ai_e}")
             
             db.commit()
             print("✅ Seeding complete!")

@@ -213,9 +213,20 @@ const KnowledgePage = () => {
                     <span className="text-sm font-bold text-gray-600">{selectedItem.source_type}</span>
                   </div>
                 </div>
+
+                {selectedItem.source_name && selectedItem.source_name.endsWith('.wav') && (
+                  <div className="mb-6 p-4 bg-gray-50 rounded-xl border border-gray-200">
+                    <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Attached Audio</p>
+                    <audio 
+                      controls 
+                      src={`${(import.meta as any).env.VITE_API_URL || '/api/v1'}/../static/audio/${selectedItem.source_name}`}
+                      className="w-full h-10 outline-none"
+                    />
+                  </div>
+                )}
                 
                 <div className="prose prose-sm max-w-none">
-                  <div className="text-gray-800 leading-relaxed font-medium">
+                  <div className="text-gray-800 leading-relaxed font-medium whitespace-pre-wrap">
                     <ReactMarkdown>{selectedItem.content}</ReactMarkdown>
                   </div>
                 </div>
