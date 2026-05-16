@@ -83,6 +83,81 @@ Deployment        Docker Compose + IBM Cloud
 
 ---
 
+## System Architecture
+
+### Overview
+
+```text
+┌─────────────────────────────────────────────────────┐
+│                   FRONTEND (React)                  │
+│  Capture Page │ Assistant Page │ Knowledge Page     │
+│  (NEW: Voice Visualizer & Multimodal Chat)          │
+└──────────────────────┬──────────────────────────────┘
+                       │ REST API (JSON + Multipart)
+┌──────────────────────▼──────────────────────────────┐
+│                  BACKEND (FastAPI)                  │
+│   /ingest    │    /query/multimodal    │    /knowledge
+│                                                     │
+│   file_service ──► ai_service ──► storage_service   │
+└──────────────────────┬──────────────────────────────┘
+                       │
+        ┌──────────────┼──────────────┐
+        ▼              ▼              ▼
+┌──────────────┐ ┌──────────┐ ┌────────────┐
+│ IBM watsonx  │ │ ChromaDB │ │ PostgreSQL │
+│ Granite LLM  │ │ Vector   │ │ Metadata   │
+└──────────────┘ └──────────┘ └────────────┘
+```
+
+### 1. Knowledge Ingest Pipeline
+
+```text
+User Input
+    │
+    ├── [Voice] ──┬──► Whisper STT ───────► Text Transformation
+    │             └──► Librosa Features ──► Audio Feature Vector (MFCC, etc.)
+    ├── [Text] ───────────────────────────► Direct Passing
+    └── [File] ──► Parser (PDF/CSV) ──────► Text Extraction
+                        │
+                        ▼
+              Text Chunking (512 tokens)
+                        │
+                        ▼
+              IBM Granite LLM
+                        │
+                        ▼
+              Structured JSON Output
+                        │
+                 ┌──────┴──────┐
+                 ▼             ▼
+           ChromaDB       PostgreSQL
+         (Text + Audio)   (Metadata)
+```
+
+### 2. Multimodal RAG Query Pipeline
+
+```text
+User Query: "Press machine making grinding noise" + [Recorded Sound]
+    │
+    ▼
+1. Query Embedding (Text)
+2. Audio Feature Extraction (Sound)
+    │
+    ▼
+ChromaDB Multimodal Search
+    │
+    ▼
+Context Assembly
+    │
+    ▼
+IBM Granite LLM Reasoning
+    │
+    ▼
+Structured Response
+```
+
+---
+
 ## Quick Start
 
 ### Prerequisites
