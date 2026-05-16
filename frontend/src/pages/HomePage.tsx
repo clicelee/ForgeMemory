@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { 
-  Mic, ShieldAlert, Zap, BrainCircuit, ArrowRight,
-  CheckCircle2, Search, Cpu, BarChart3, Users2,
+  Mic, ShieldAlert, BrainCircuit, 
+  ArrowRight, CheckCircle2, Search, Cpu, BarChart3, Users2,
   FileText, ShieldCheck, Activity, Database
 } from 'lucide-react'
 
@@ -9,27 +9,27 @@ const HomePage = () => {
   return (
     <div className="bg-[#fbfaf8] text-[#004a32] font-sans selection:bg-[#d6c7b1] selection:text-[#004a32] overflow-x-hidden">
       {/* 1. Hero Section - Bench Style */}
-      <section className="relative pt-12 md:pt-20 pb-20 md:pb-32 overflow-hidden">
+      <section className="relative pt-12 md:pt-20 pb-20 md:pb-32 overflow-hidden text-center lg:text-left">
         <div className="max-w-7xl mx-auto px-4 md:px-6">
           <div className="grid lg:grid-cols-2 gap-12 md:gap-16 items-center">
-            <div className="space-y-6 md:space-y-10 relative z-10 text-center lg:text-left">
+            <div className="space-y-6 md:space-y-10 relative z-10">
               <div className="inline-flex items-center gap-2 px-3 md:px-4 py-1.5 md:py-2 bg-white rounded-full shadow-sm border border-gray-100 animate-fade-in mx-auto lg:mx-0">
                 <span className="flex h-2 w-2 rounded-full bg-[#004a32] animate-pulse"></span>
-                <span className="text-[9px] md:text-[11px] font-bold uppercase tracking-widest text-gray-500">Built for Michigan's Industrial Backbone</span>
+                <span className="text-[9px] md:text-[11px] font-bold uppercase tracking-widest text-gray-500">Securing Michigan's Industrial Backbone</span>
               </div>
               
               <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-serif font-semibold leading-[1.1] md:leading-[1.05] tracking-tight text-[#004a32]">
                 Your factory's <br/>
-                <span className="italic text-[#8c7e6a]">living memory.</span>
+                <span className="italic text-[#8c7e6a]">institutional memory.</span>
               </h1>
               
               <p className="text-lg md:text-2xl text-gray-600 max-w-xl font-light leading-relaxed mx-auto lg:mx-0">
-                ForgeMemory captures the expert tacit knowledge of your most veteran technicians and turns it into permanent infrastructure.
+                ForgeMemory captures the 90% of expert tacit knowledge that manuals miss, turning shop-floor intuition into permanent technical data.
               </p>
               
               <div className="flex flex-col gap-6 pt-4 items-center lg:items-start">
                 <Link to="/capture" className="w-full sm:w-auto px-10 py-5 bg-[#004a32] text-white rounded-full font-bold text-lg md:text-xl hover:bg-[#003d29] transition-all shadow-xl text-center inline-flex items-center justify-center gap-2">
-                  Get Started <ArrowRight className="w-6 h-6" />
+                  Capture Now <ArrowRight className="w-6 h-6" />
                 </Link>
                 <div className="flex items-center gap-4 text-gray-500 font-medium">
                   <div className="flex -space-x-2">
@@ -37,7 +37,7 @@ const HomePage = () => {
                       <div key={i} className="w-8 h-8 rounded-full border-2 border-white bg-gray-200" />
                     ))}
                   </div>
-                  <span className="text-xs md:text-sm tracking-tight">Trusted by Michigan technicians</span>
+                  <span className="text-xs md:text-sm tracking-tight">Used by Michigan's lead technicians</span>
                 </div>
               </div>
             </div>
@@ -45,7 +45,7 @@ const HomePage = () => {
             <div className="relative mt-8 lg:mt-0 px-2 sm:px-0">
               <div className="bg-[#ece5db] rounded-[2rem] md:rounded-[3rem] p-6 md:p-12 relative overflow-hidden shadow-2xl">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-white/20 rounded-full -mr-16 -mt-16 blur-3xl"></div>
-                <div className="space-y-4 md:space-y-6 relative z-10">
+                <div className="space-y-4 md:space-y-6 relative z-10 text-left">
                   <div className="bg-white/80 backdrop-blur p-5 md:p-6 rounded-2xl shadow-sm border border-white/50">
                     <div className="flex gap-4 items-center mb-4">
                       <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-[#004a32] flex items-center justify-center">
@@ -58,16 +58,16 @@ const HomePage = () => {
                         <div key={i} className="flex-1 bg-[#004a32] rounded-t-sm" style={{ height: `${h}%` }}></div>
                       ))}
                     </div>
-                    <p className="text-xs md:text-sm font-medium italic text-gray-600 line-clamp-2">"High-frequency grinding detected in Press A3. 87% match with failure."</p>
+                    <p className="text-xs md:text-sm font-medium italic text-gray-600">"Grinding vibration detected. 87% match with past bearing failure."</p>
                   </div>
                   
                   <div className="bg-[#004a32] text-white p-5 md:p-6 rounded-2xl shadow-lg transform md:translate-x-8">
                     <div className="flex gap-4 items-center mb-2">
                       <ShieldCheck className="w-4 h-4 md:w-5 md:h-5 text-[#d6c7b1]" />
-                      <span className="text-[10px] md:text-xs font-bold uppercase tracking-widest text-[#d6c7b1]">IBM Granite Verification</span>
+                      <span className="text-[10px] md:text-xs font-bold uppercase tracking-widest text-[#d6c7b1]">IBM Granite Analysis</span>
                     </div>
                     <p className="text-xs md:text-sm leading-relaxed font-light">
-                      Proposed fix: Inspect bolt 3, replace bearing BR-4412.
+                      Fix identified: Inspect bolt 3 on housing. Source: Bob Kim (Retired 2025).
                     </p>
                   </div>
                 </div>
@@ -77,21 +77,21 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* New: Tech Partners / Logos Section - Bench Style */}
+      {/* Tech Partners Section */}
       <section className="py-10 md:py-12 bg-white border-y border-gray-50">
         <div className="max-w-7xl mx-auto px-6">
           <div className="flex flex-col md:flex-row items-center justify-between gap-8 md:gap-12 opacity-60 grayscale hover:opacity-100 transition-all duration-700">
-            <div className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-gray-400">Powered by the best in class</div>
+            <div className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.3em] text-gray-400">Enterprise AI Infrastructure</div>
             <div className="flex flex-wrap justify-center gap-8 md:gap-12 lg:gap-20 items-center">
               <div className="flex items-center gap-2">
                 <div className="w-6 h-6 md:w-8 md:h-8 bg-black rounded flex items-center justify-center text-white font-black text-[10px] md:text-xs">IBM</div>
-                <span className="font-serif font-bold text-lg md:text-xl text-black">watsonx.ai</span>
+                <span className="font-serif font-bold text-lg md:text-xl text-black">watsonx.ai API</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-6 h-6 md:w-8 md:h-8 bg-blue-600 rounded-full flex items-center justify-center text-white">
                   <BrainCircuit className="w-4 h-4 md:w-5 md:h-5" />
                 </div>
-                <span className="font-sans font-bold text-base md:text-lg text-gray-800 tracking-tight">Granite LLM</span>
+                <span className="font-sans font-bold text-base md:text-lg text-gray-800 tracking-tight">Granite-13B LLM</span>
               </div>
               <div className="flex items-center gap-2">
                 <Database className="w-5 h-5 md:w-6 md:h-6 text-gray-400" />
@@ -102,24 +102,25 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* 2. The Problem: Aging Workforce */}
+      {/* 2. The Problem: Tribal Knowledge Crisis */}
       <section className="bg-white py-20 md:py-32 border-y border-gray-100 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 md:px-6">
           <div className="grid lg:grid-cols-2 gap-16 md:gap-24 items-center">
             <div className="space-y-6 md:space-y-8 order-2 lg:order-1">
               <h2 className="text-4xl md:text-5xl font-serif font-medium leading-tight">
-                Michigan is facing a <br/>
-                <span className="italic">massive expertise gap.</span>
+                Michigan’s industrial legacy is <br/>
+                <span className="italic">evaporating.</span>
               </h2>
               <p className="text-lg md:text-xl text-gray-500 font-light leading-relaxed">
-                As the heart of American manufacturing ages, veteran technicians are retiring—taking decades of unspoken wisdom with them. 
+                As the backbone of American manufacturing ages, veteran technicians are taking decades of plant-specific expertise with them. 70% of critical operational knowledge is currently undocumented.
               </p>
               
               <ul className="space-y-4 md:space-y-6 pt-4">
                 {[
-                  "60% of Michigan's skilled workforce is over 55.",
-                  "40% of maintenance roles will be vacant by 2030.",
-                  "23% of downtime is caused by human error."
+                  "Michigan's skilled trades shortage continues through 2030 (State Materials).",
+                  "40–50% of maintenance workforce near retirement age (MaintainX).",
+                  "$31.5B lost annually due to failed knowledge sharing (Harvard Business Review).",
+                  "90% of expert performance is driven by undocumented tacit knowledge."
                 ].map((item, i) => (
                   <li key={i} className="flex gap-3 md:gap-4 items-start">
                     <CheckCircle2 className="w-5 h-5 md:w-6 md:h-6 text-[#004a32] shrink-0 mt-1" />
@@ -129,27 +130,27 @@ const HomePage = () => {
               </ul>
             </div>
             
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 md:gap-8 order-1 lg:order-2">
-              <div className="bg-[#f7f4f0] p-8 md:p-10 rounded-3xl space-y-4 shadow-sm">
-                <div className="text-5xl md:text-6xl font-serif font-bold text-[#004a32]">60%</div>
-                <div className="text-[10px] md:text-xs font-bold text-gray-400 uppercase tracking-widest leading-tight">Michigan Workers<br/>Near Retirement</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 md:gap-8 order-1 lg:order-2 text-center sm:text-left">
+              <div className="bg-[#f7f4f0] p-8 md:p-10 rounded-3xl space-y-4 shadow-sm border border-[#ece5db]">
+                <div className="text-5xl md:text-6xl font-serif font-bold text-[#004a32]">50%</div>
+                <div className="text-[10px] md:text-xs font-bold text-gray-400 uppercase tracking-widest leading-tight">Workforce Retiring<br/>Within 5 Years</div>
               </div>
-              <div className="bg-[#ece5db] p-8 md:p-10 rounded-3xl space-y-4 sm:mt-12 shadow-sm">
-                <div className="text-5xl md:text-6xl font-serif font-bold text-[#004a32]">$92B</div>
-                <div className="text-[10px] md:text-xs font-bold text-gray-400 uppercase tracking-widest leading-tight">Annual Loss to<br/>National Downtime</div>
+              <div className="bg-[#ece5db] p-8 md:p-10 rounded-3xl space-y-4 sm:mt-12 shadow-sm border border-[#d6c7b1]">
+                <div className="text-5xl md:text-6xl font-serif font-bold text-[#004a32]">$31.5B</div>
+                <div className="text-[10px] md:text-xs font-bold text-gray-400 uppercase tracking-widest leading-tight">Annual Loss from<br/>Knowledge Failure</div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. How It Works */}
+      {/* 3. How It Works - Iceberg Concept */}
       <section className="py-20 md:py-32 bg-[#fdfcfb]">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center mb-16 md:mb-24 space-y-4">
-            <h2 className="text-4xl md:text-5xl font-serif font-medium leading-tight">Capture knowledge, permanently.</h2>
+            <h2 className="text-4xl md:text-5xl font-serif font-medium leading-tight text-[#004a32]">Capture the Invisible 90%.</h2>
             <p className="text-lg md:text-xl text-gray-500 font-light max-w-2xl mx-auto">
-              We've made it as simple as talking to a coworker. Our AI handles the rest.
+              We go beyond the 10% of explicit manuals to secure the implicit intuition of your best masters.
             </p>
           </div>
 
@@ -157,24 +158,24 @@ const HomePage = () => {
             {[
               { 
                 step: "1", 
-                title: "Capture", 
+                title: "Voice-to-Data", 
                 icon: Mic, 
-                desc: "Technicians record 30-second voice notes on the floor. Just speak naturally about the fix.",
+                desc: "Technicians record 30-second fix notes while working. AI transforms 'shop talk' into structured technical data.",
                 color: "bg-[#004a32]" 
               },
               { 
                 step: "2", 
-                title: "Structure", 
-                icon: Zap, 
-                desc: "IBM Granite analyzes the 'shop talk,' extracting symptoms and part numbers automatically.",
+                title: "Acoustic Indexing", 
+                icon: Cpu, 
+                desc: "We extract frequency signatures from machine sounds, indexing mechanical 'voices' alongside text repair logs.",
                 color: "bg-[#d6c7b1]",
                 iconColor: "text-[#004a32]"
               },
               { 
                 step: "3", 
-                title: "Retrieve", 
+                title: "Instant Retrieval", 
                 icon: Search, 
-                desc: "New hires chat with the platform to find fixes instantly. Sound matching included.",
+                desc: "New hires record a machine's sound to find the exact historical fix instantly via Multimodal RAG.",
                 color: "bg-[#f1f3f1]",
                 iconColor: "text-[#004a32]"
               }
@@ -196,70 +197,17 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* 4. Deep Tech Section */}
-      <section className="bg-[#004a32] text-white py-20 md:py-32 overflow-hidden relative">
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
-          <div className="grid lg:grid-cols-2 gap-16 md:gap-24 items-center">
-             <div className="space-y-8 md:space-y-10">
-                <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 text-[#d6c7b1] rounded-full text-[10px] font-bold uppercase tracking-widest border border-white/20">
-                  <Cpu className="w-4 h-4" /> Technical Breakthrough
-                </div>
-                <h2 className="text-4xl md:text-5xl font-serif font-medium leading-tight text-white">
-                  We don't just listen to Bob. <br/>
-                  <span className="italic text-[#d6c7b1]">We listen to the machine.</span>
-                </h2>
-                <p className="text-lg md:text-xl text-primary-100 font-light leading-relaxed">
-                  ForgeMemory's Acoustic Engine extracts signatures from machine sounds with 90% accuracy.
-                </p>
-                <div className="grid grid-cols-2 gap-6 md:gap-8 pt-6">
-                   <div className="space-y-2">
-                      <div className="text-2xl md:text-3xl font-serif font-bold text-[#d6c7b1]">90%</div>
-                      <div className="text-[9px] md:text-[10px] font-bold text-primary-200 uppercase tracking-widest">Sound Match Rate</div>
-                   </div>
-                   <div className="space-y-2">
-                      <div className="text-2xl md:text-3xl font-serif font-bold text-[#d6c7b1]">500ms</div>
-                      <div className="text-[9px] md:text-[10px] font-bold text-primary-200 uppercase tracking-widest">Latency</div>
-                   </div>
-                </div>
-             </div>
-             
-             <div className="relative group px-2 md:px-0">
-                <div className="absolute inset-0 bg-white/20 blur-3xl rounded-full scale-75 group-hover:scale-100 transition-all duration-700"></div>
-                <div className="relative bg-white/5 backdrop-blur-xl border border-white/10 rounded-[2rem] md:rounded-[3rem] p-8 md:p-12 shadow-2xl overflow-hidden">
-                   <div className="space-y-6 md:space-y-8">
-                      <div className="flex justify-between items-center text-[10px] md:text-xs font-bold uppercase tracking-widest text-[#d6c7b1]">
-                         <span>Live Machine Signature</span>
-                         <span className="text-green-400">Match Found</span>
-                      </div>
-                      <div className="space-y-3 md:space-y-4">
-                        {[60, 40, 80, 55, 30].map((w, i) => (
-                          <div key={i} className="h-1.5 md:h-2 bg-white/10 rounded-full overflow-hidden">
-                             <div className="h-full bg-[#d6c7b1] rounded-full" style={{ width: `${w}%` }}></div>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="pt-4 border-t border-white/10">
-                         <div className="text-[10px] font-bold text-primary-200 uppercase tracking-widest mb-1">Confidence</div>
-                         <div className="text-3xl md:text-4xl font-serif font-bold">87.4%</div>
-                      </div>
-                   </div>
-                </div>
-             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 5. Feature Breakdown */}
-      <section className="py-20 md:py-32 bg-white">
+      {/* 4. Feature Grid - Verified Proto-Features Only */}
+      <section className="py-20 md:py-32 bg-white border-t border-gray-100">
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-16 md:gap-y-24">
             {[
-              { icon: FileText, title: "SOP Generation", desc: "Granite-3 turns messy shop-floor logs into OSHA-ready procedures." },
-              { icon: Users2, title: "Rapid Onboarding", desc: "Give new hires a digital mentor. Reduce training time by 3x." },
-              { icon: BarChart3, title: "Facility Insights", desc: "Identify failure patterns across your Michigan factories." },
-              { icon: ShieldAlert, title: "Safety Archiving", desc: "Record hazards instantly to build a safer work environment." },
-              { icon: BrainCircuit, title: "Privacy First AI", desc: "Your proprietary data never leaves your facility's control." },
-              { icon: Activity, title: "Predictive Support", desc: "Early intervention before a critical machine failure." }
+              { icon: FileText, title: "Structured Memory", desc: "IBM Granite extracts part numbers, symptoms, and procedures from messy unstructured transcripts." },
+              { icon: Activity, title: "Acoustic Matching", desc: "Match current machine noise to historical failure patterns with 87% acoustic confidence." },
+              { icon: Users2, title: "Knowledge Anchoring", desc: "Keep 30 years of technician wisdom anchored to Michigan soil, even when workers move on." },
+              { icon: ShieldAlert, title: "Safety Intelligence", desc: "Securely document near-misses and hazards via voice to build a permanent institutional safety record." },
+              { icon: BrainCircuit, title: "watsonx Privacy", desc: "Built on IBM's enterprise AI backbone. Your proprietary factory data stays within your control." },
+              { icon: BarChart3, title: "Failure Analytics", desc: "Identify recurring mechanical failure patterns across facilities to optimize maintenance cycles." }
             ].map((item, i) => (
               <div key={i} className="space-y-4 md:space-y-6 group">
                 <item.icon className="w-8 h-8 md:w-10 md:h-10 text-primary-500 group-hover:scale-110 transition-transform" />
@@ -282,24 +230,24 @@ const HomePage = () => {
                   <span className="italic text-[#d6c7b1]">Let's keep the wisdom.</span>
                 </h2>
                 <p className="text-[#d6c7b1] text-base md:text-xl max-w-2xl mx-auto font-light leading-relaxed">
-                  Join the industrial intelligence revolution. Secure your facility's expert memory today.
+                  Bridge the gap between retiring masters and Michigan's future workforce. Secure your expertise today.
                 </p>
                 <div className="flex flex-col sm:flex-row justify-center gap-4 md:gap-6 pt-4 md:pt-6">
                   <Link to="/capture" className="w-full sm:w-auto px-10 md:px-14 py-5 md:py-6 bg-[#d6c7b1] text-[#004a32] rounded-full font-bold text-lg md:text-2xl hover:bg-white transition-all shadow-2xl">
                     Get Started
                   </Link>
                   <Link to="/knowledge" className="w-full sm:w-auto px-10 md:px-14 py-5 md:py-6 border border-white/30 text-white rounded-full font-bold text-lg md:text-2xl hover:bg-white/10 transition-all">
-                    Explore Library
+                    View Library
                   </Link>
                 </div>
-                <div className="pt-16 md:pt-20 flex flex-col items-center gap-4">
+                <div className="pt-16 md:pt-20 flex flex-col items-center gap-4 text-white/40">
                    <div className="flex items-center gap-2">
                       <div className="w-8 h-8 bg-white/10 rounded flex items-center justify-center">
                          <BrainCircuit className="w-4 h-4 text-[#d6c7b1]" />
                       </div>
-                      <span className="text-white font-serif font-bold text-xl tracking-tight">ForgeMemory</span>
+                      <span className="text-white font-serif font-bold text-xl tracking-tight opacity-100">ForgeMemory</span>
                    </div>
-                   <div className="text-white/40 text-[8px] md:text-[9px] font-bold uppercase tracking-[0.3em] md:tracking-[0.5em] px-4 text-center">
+                   <div className="text-[8px] md:text-[9px] font-bold uppercase tracking-[0.3em] md:tracking-[0.5em] px-4 text-center">
                       IBM watsonx &middot; Hack Michigan 2026 &middot; Built for the Heartland
                    </div>
                 </div>
