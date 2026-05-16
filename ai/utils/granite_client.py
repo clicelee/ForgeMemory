@@ -11,8 +11,8 @@ class GraniteClient:
         self.api_key = os.getenv("WATSONX_API_KEY")
         self.project_id = os.getenv("WATSONX_PROJECT_ID")
         self.url = os.getenv("WATSONX_URL", "https://us-south.ml.cloud.ibm.com")
-        self.model_id = os.getenv("GRANITE_MODEL_ID", "ibm/granite-13b-instruct-v2")
-        self.embedding_model_id = os.getenv("GRANITE_EMBEDDING_MODEL", "ibm/slate-30m-english-rtrvr")
+        self.model_id = os.getenv("GRANITE_MODEL_ID", "ibm/granite-8b-code-instruct")
+        self.embedding_model_id = os.getenv("GRANITE_EMBEDDING_MODEL", "ibm/granite-embedding-278m-multilingual")
         
         if not self.api_key or not self.project_id:
             import logging
