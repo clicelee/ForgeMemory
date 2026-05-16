@@ -6,10 +6,20 @@ import { ingestText, ingestFile, ingestVoice } from '../lib/api'
 const CapturePage = () => {
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
+  const [category, setCategory] = useState('Maintenance')
   const [file, setFile] = useState<File | null>(null)
   const [status, setStatus] = useState<'idle' | 'uploading' | 'success' | 'error'>('idle')
   const [errorMessage, setErrorMessage] = useState('')
   const [mode, setMode] = useState<'text' | 'file' | 'voice'>('text')
+
+  const categories = [
+    'Maintenance',
+    'Safety',
+    'Operations',
+    'Quality Control',
+    'Logistics',
+    'General'
+  ]
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -19,9 +29,9 @@ const CapturePage = () => {
     setErrorMessage('')
     try {
       if (mode === 'text') {
-        await ingestText(title, content)
+        await ingestText(title, content, category)
       } else if (mode === 'file' && file) {
-        await ingestFile(title, file)
+        await ingestFile(title, file, category)
       }
       setStatus('success')
       setTitle('')
@@ -40,7 +50,7 @@ const CapturePage = () => {
     setStatus('uploading')
     setErrorMessage('')
     try {
-      await ingestVoice(title, blob)
+      await ingestVoice(title, blob, category)
       setStatus('success')
       setTitle('')
       setTimeout(() => setStatus('idle'), 3000)
@@ -78,15 +88,29 @@ const CapturePage = () => {
         </div>
 
         <div className="p-8">
-          <div className="mb-6">
-            <label className="block text-sm font-bold text-gray-700 mb-2">Title</label>
-            <input 
-              type="text" 
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., Database Connection Setup"
-              className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all text-gray-900 bg-white"
-            />
+          <div className="grid grid-cols-2 gap-4 mb-6">
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">Title</label>
+              <input 
+                type="text" 
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g., Database Connection Setup"
+                className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all text-gray-900 bg-white"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-2">Category</label>
+              <select 
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all text-gray-900 bg-white"
+              >
+                {categories.map(cat => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+            </div>
           </div>
 
           {mode === 'text' && (

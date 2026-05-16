@@ -5,6 +5,7 @@ from datetime import datetime
 class KnowledgeBase(BaseModel):
     title: str
     content: str
+    category: str = "General"
     source_type: str
     source_name: Optional[str] = None
 

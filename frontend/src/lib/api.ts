@@ -6,26 +6,29 @@ const api = axios.create({
   baseURL: API_BASE_URL,
 })
 
-export const ingestText = async (title: string, content: string) => {
+export const ingestText = async (title: string, content: string, category: string = 'General') => {
   const formData = new FormData()
   formData.append('title', title)
   formData.append('content', content)
+  formData.append('category', category)
   const response = await api.post('/ingest', formData)
   return response.data
 }
 
-export const ingestFile = async (title: string, file: File) => {
+export const ingestFile = async (title: string, file: File, category: string = 'General') => {
   const formData = new FormData()
   formData.append('title', title)
   formData.append('file', file)
+  formData.append('category', category)
   const response = await api.post('/ingest', formData)
   return response.data
 }
 
-export const ingestVoice = async (title: string, file: Blob) => {
+export const ingestVoice = async (title: string, file: Blob, category: string = 'General') => {
   const formData = new FormData()
   formData.append('title', title)
   formData.append('file', file, 'recording.wav')
+  formData.append('category', category)
   const response = await api.post('/ingest/voice', formData)
   return response.data
 }

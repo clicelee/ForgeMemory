@@ -12,6 +12,7 @@ router = APIRouter()
 @router.post("/ingest", response_model=schemas.IngestResponse)
 async def ingest_knowledge(
     title: str = Form(...),
+    category: str = Form("General"),
     content: Optional[str] = Form(None),
     file: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db)
@@ -38,6 +39,7 @@ async def ingest_knowledge(
             ai_result = await ai_service.ingest_data(
                 title=title,
                 content=final_content,
+                category=category,
                 source_type=source_type,
                 source_name=source_name
             )
@@ -48,6 +50,7 @@ async def ingest_knowledge(
         db_knowledge = db_models.Knowledge(
             title=title,
             content=final_content,
+            category=category,
             source_type=source_type,
             source_name=source_name,
             structured_data=ai_result.get("structured_data")
@@ -66,6 +69,7 @@ async def ingest_knowledge(
 @router.post("/ingest/voice", response_model=schemas.IngestResponse)
 async def ingest_voice(
     title: str = Form(...),
+    category: str = Form("General"),
     file: UploadFile = File(...),
     db: Session = Depends(get_db)
 ):
@@ -89,6 +93,7 @@ async def ingest_voice(
             ai_result = await ai_service.ingest_data(
                 title=title,
                 content=content,
+                category=category,
                 source_type="voice",
                 source_name=file.filename,
                 audio_path=tmp_path
@@ -100,6 +105,7 @@ async def ingest_voice(
         db_knowledge = db_models.Knowledge(
             title=title,
             content=content,
+            category=category,
             source_type="voice",
             source_name=file.filename,
             structured_data=ai_result.get("structured_data")

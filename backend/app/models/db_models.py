@@ -8,6 +8,7 @@ class Knowledge(Base):
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String, index=True)
     content = Column(Text)
+    category = Column(String, index=True, default="General")  # Maintenance, Safety, Operations, etc.
     source_type = Column(String)  # voice, file, text
     source_name = Column(String, nullable=True)
     structured_data = Column(JSON, nullable=True)  # Store IBM Granite structured output
