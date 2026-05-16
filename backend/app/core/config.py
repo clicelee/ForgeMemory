@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     CHROMA_PORT: int = 8000
     
     # AI Settings
-    GRANITE_MODEL_ID: str = "ibm/granite-8b-code-instruct"
+    GRANITE_MODEL_ID: str = os.getenv("GRANITE_MODEL_ID", "ibm/granite-8b-code-instruct")
     GRANITE_EMBEDDING_MODEL: str = "ibm/granite-embedding-278m-multilingual"
     RAG_TOP_K: int = 5
     CHUNK_SIZE: int = 512
