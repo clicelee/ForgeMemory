@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import { 
-  Mic, ShieldAlert, Zap, Factory, BrainCircuit, MapPin, 
-  ArrowRight, CheckCircle2, Search, Cpu, BarChart3, Users2,
-  FileText, ShieldCheck, Activity
+  Mic, ShieldAlert, Zap, BrainCircuit, MapPin, 
+  CheckCircle2, Search, Cpu, BarChart3, Users2,
+  FileText, ShieldCheck, Activity, Database
 } from 'lucide-react'
 
 const HomePage = () => {
