@@ -219,7 +219,7 @@ const KnowledgePage = () => {
                     <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Attached Audio</p>
                     <audio 
                       controls 
-                      src={`${(import.meta as any).env.VITE_API_URL || '/api/v1'}/../static/audio/${selectedItem.source_name}`}
+                      src={`/static/audio/${selectedItem.source_name}`}
                       className="w-full h-10 outline-none"
                     />
                   </div>

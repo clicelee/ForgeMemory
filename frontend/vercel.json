@@ -5,7 +5,11 @@
       "destination": "https://forgememory.onrender.com/api/:path*"
     },
     {
-      "source": "/((?!api/).*)",
+      "source": "/static/:path*",
+      "destination": "https://forgememory.onrender.com/static/:path*"
+    },
+    {
+      "source": "/((?!api/|static/).*)",
       "destination": "/index.html"
     }
   ]

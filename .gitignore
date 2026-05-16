@@ -35,6 +35,7 @@ docs
 tasks.md
 ai/demo_data/
 mock_data/
+!backend/static/audio/
 
 # IDEs & Editors
 .vscode/
