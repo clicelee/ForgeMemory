@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { 
   Mic, ShieldAlert, Zap, Factory, BrainCircuit, MapPin, 
   ArrowRight, CheckCircle2, Search, Cpu, BarChart3, Users2,
-  FileText, ShieldCheck
+  FileText, ShieldCheck, Activity
 } from 'lucide-react'
 
 const HomePage = () => {
@@ -77,7 +77,40 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* 2. The Problem: Aging Workforce - Bench "How we help" style */}
+      {/* New: Tech Partners / Logos Section - Bench Style */}
+      <section className="py-12 bg-white border-y border-gray-50">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-12 opacity-60 grayscale hover:opacity-100 transition-all duration-700">
+            <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-gray-400 mb-4 md:mb-0">Powered by the best in class</div>
+            <div className="flex flex-wrap justify-center gap-12 md:gap-20 items-center">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 bg-black rounded flex items-center justify-center text-white font-black text-xs">IBM</div>
+                <span className="font-serif font-bold text-xl text-black">watsonx.ai</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white">
+                  <BrainCircuit className="w-5 h-5" />
+                </div>
+                <span className="font-sans font-bold text-lg text-gray-800 tracking-tight">Granite LLM</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Database className="w-6 h-6 text-gray-400" />
+                <span className="font-sans font-semibold text-lg text-gray-500">ChromaDB</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Zap className="w-6 h-6 text-yellow-500" />
+                <span className="font-sans font-semibold text-lg text-gray-500">Whisper ASR</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <MapPin className="w-6 h-6 text-red-500" />
+                <span className="font-sans font-semibold text-lg text-gray-500">Michigan Made</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. The Problem: Aging Workforce */}
       <section className="bg-white py-32 border-y border-gray-100">
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid lg:grid-cols-2 gap-24 items-center">
