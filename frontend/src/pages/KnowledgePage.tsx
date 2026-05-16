@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { Search, Database, Calendar, FileText, Mic, FileDigit, X, User, Tag } from 'lucide-react'
 import { getKnowledgeList } from '../lib/api'
 import { clsx } from 'clsx'
