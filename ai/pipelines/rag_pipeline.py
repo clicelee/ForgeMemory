@@ -40,19 +40,17 @@ class RAGPipeline:
         
         context_str = "\n---\n".join(context_list)
         
-        # 3. Generation
-        prompt = f"""
-        You are a technical assistant. Use the following context to answer the question.
-        The context includes both text documents and information linked to similar sounds recorded previously.
-        If the answer is not in the context, say you don't know based on the provided information.
-        
-        Context:
-        {context_str}
-        
-        Question: {question}
-        
-        Answer:
-        """
+        # 3. Generation using enhanced prompt template
+        prompt_template_path = os.path.join(os.path.dirname(__file__), "..", "prompts", "qa_prompt.txt")
+        try:
+            with open(prompt_template_path, "r") as f:
+                template = f.read()
+            prompt = template.format(context=context_str, question=question)
+        except Exception as e:
+            import logging
+            logging.warning(f"Could not load prompt template: {str(e)}")
+            # Fallback to a better hardcoded one if file fails
+            prompt = f"Expert context: {context_str}\n\nQuestion: {question}\n\nDetailed Answer:"
         
         answer = granite_client.generate(prompt)
         
