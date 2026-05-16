@@ -8,7 +8,31 @@ const CapturePage = () => {
   const [content, setContent] = useState('')
   const [category, setCategory] = useState('Maintenance')
   const [file, setFile] = useState<File | null>(null)
+  const [isDragging, setIsDragging] = useState(false)
   const [status, setStatus] = useState<'idle' | 'uploading' | 'success' | 'error'>('idle')
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(true)
+  }
+
+  const handleDragLeave = () => {
+    setIsDragging(false)
+  }
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(false)
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      setFile(e.dataTransfer.files[0])
+    }
+  }
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setFile(e.target.files[0])
+    }
+  }
   const [errorMessage, setErrorMessage] = useState('')
   const [mode, setMode] = useState<'text' | 'file' | 'voice'>('text')
 
@@ -138,21 +162,53 @@ const CapturePage = () => {
 
           {mode === 'file' && (
             <form onSubmit={handleSubmit}>
-              <div className="mb-8 p-12 border-2 border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center bg-gray-50">
-                <Upload className="w-12 h-12 text-gray-400 mb-4" />
+              <div 
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                className={clsx(
+                  "mb-8 p-12 border-2 border-dashed rounded-2xl flex flex-col items-center justify-center transition-all cursor-pointer",
+                  isDragging 
+                    ? "border-primary-500 bg-primary-50 scale-[1.02] shadow-lg shadow-primary-100" 
+                    : "border-gray-300 bg-gray-50 hover:bg-gray-100 hover:border-gray-400",
+                  file && "border-green-400 bg-green-50"
+                )}
+                onClick={() => document.getElementById('file-upload')?.click()}
+              >
                 <input 
+                  id="file-upload"
                   type="file" 
-                  onChange={(e) => setFile(e.target.files?.[0] || null)}
-                  className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
+                  onChange={handleFileChange}
+                  className="hidden"
                 />
-                <p className="mt-2 text-xs text-gray-500">PDF, CSV, TXT, DOCX supported</p>
+                
+                {file ? (
+                  <div className="flex flex-col items-center text-center">
+                    <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-4">
+                      <CheckCircle2 className="w-8 h-8" />
+                    </div>
+                    <p className="text-sm font-bold text-gray-900">{file.name}</p>
+                    <p className="text-xs text-gray-500 mt-1">{(file.size / 1024 / 1024).toFixed(2)} MB • Click or drag to change</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center text-center">
+                    <div className={clsx(
+                      "w-16 h-16 rounded-full flex items-center justify-center mb-4 transition-colors",
+                      isDragging ? "bg-primary-100 text-primary-600" : "bg-gray-200 text-gray-400"
+                    )}>
+                      <Upload className="w-8 h-8" />
+                    </div>
+                    <p className="text-sm font-bold text-gray-700">Click to upload or drag and drop</p>
+                    <p className="mt-2 text-xs text-gray-500">PDF, CSV, TXT, DOCX supported</p>
+                  </div>
+                )}
               </div>
               <button 
                 type="submit"
                 disabled={status === 'uploading' || !file}
-                className="w-full bg-primary-600 hover:bg-primary-700 text-white font-bold py-3 rounded-lg transition-colors flex items-center justify-center gap-2"
+                className="w-full bg-primary-600 hover:bg-primary-700 text-white font-bold py-4 rounded-xl transition-all shadow-md shadow-primary-100 flex items-center justify-center gap-2 disabled:bg-gray-300 disabled:shadow-none"
               >
-                {status === 'uploading' ? 'Ingesting...' : 'Upload & Process'}
+                {status === 'uploading' ? 'Processing File...' : 'Upload & Ingest'}
                 <Upload className="w-5 h-5" />
               </button>
             </form>
