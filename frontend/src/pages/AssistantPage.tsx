@@ -3,6 +3,7 @@ import { Send, User, Bot, Loader2, Plus, Mic, Paperclip, X } from 'lucide-react'
 import { queryKnowledge, ingestVoice } from '../lib/api'
 import VoiceRecorder from '../components/VoiceRecorder'
 import { clsx } from 'clsx'
+import ReactMarkdown from 'react-markdown'
 
 interface Message {
   role: 'user' | 'assistant'
@@ -98,12 +99,12 @@ const AssistantPage = () => {
             </div>
             <div className={`flex flex-col max-w-[80%] ${msg.role === 'user' ? 'items-end' : ''}`}>
               <div className={clsx(
-                "px-4 py-3 rounded-2xl text-sm leading-relaxed shadow-sm transition-all",
+                "px-4 py-3 rounded-2xl text-sm leading-relaxed shadow-sm transition-all prose prose-sm max-w-none",
                 msg.role === 'user' 
-                  ? 'bg-primary-600 text-white rounded-tr-none' 
+                  ? 'bg-primary-600 text-white rounded-tr-none prose-headings:text-white prose-p:text-white prose-strong:text-white prose-li:text-white' 
                   : 'bg-gray-50 text-gray-800 border border-gray-100 rounded-tl-none'
               )}>
-                {msg.text}
+                <ReactMarkdown>{msg.text}</ReactMarkdown>
               </div>
               {msg.context && msg.context.length > 0 && (
                 <div className="mt-2 text-[10px] text-gray-400 font-bold uppercase tracking-wider">

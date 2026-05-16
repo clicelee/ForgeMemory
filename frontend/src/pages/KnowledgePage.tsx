@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { Search, Database, Calendar, FileText, Mic, FileDigit, X, User, Tag } from 'lucide-react'
 import { getKnowledgeList } from '../lib/api'
 import { clsx } from 'clsx'
+import ReactMarkdown from 'react-markdown'
 
 interface Knowledge {
   id: number
@@ -214,9 +215,9 @@ const KnowledgePage = () => {
                 </div>
                 
                 <div className="prose prose-sm max-w-none">
-                  <p className="text-gray-800 leading-relaxed whitespace-pre-wrap font-medium">
-                    {selectedItem.content}
-                  </p>
+                  <div className="text-gray-800 leading-relaxed font-medium">
+                    <ReactMarkdown>{selectedItem.content}</ReactMarkdown>
+                  </div>
                 </div>
               </div>
             </div>
