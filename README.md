@@ -95,8 +95,8 @@ Deployment        Docker Compose + IBM Cloud
 ### 1. Clone & Configure
 
 ```bash
-git clone https://github.com/your-team/forgememory.git
-cd forgememory
+git clone https://github.com/clicelee/ForgeMemory.git
+cd ForgeMemory
 cp .env.example .env
 # Fill in your API keys in .env
 ```
@@ -104,7 +104,7 @@ cp .env.example .env
 ### 2. Start with Docker (Recommended)
 
 ```bash
-docker-compose up --build
+docker compose up --build
 ```
 
 App will be available at:
@@ -119,7 +119,7 @@ App will be available at:
 cd backend
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+uvicorn main:app --reload --port 8000
 
 # Frontend (new terminal)
 cd frontend
@@ -142,33 +142,17 @@ forgememory/
 └── README.md
 ```
 
-→ See [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md) for full breakdown.
-
----
-
-## Team
-
-Built at Hack Michigan 2026 — TechTown Detroit, May 15–17
-
-| Role | Responsibility |
-|------|----------------|
-| 🎨 Designer | UI/UX, Figma, slide deck |
-| ⚛️ Frontend | React app, chat UI, dashboard |
-| 🐍 Backend | FastAPI, file handling, deployment |
-| 🤖 AI/ML | Granite integration, RAG pipeline, Whisper STT |
-| 📋 PM | Story, demo script, submission |
-
 ---
 
 ## Judging Criteria Alignment
 
-| Criterion | Our Approach |
+| Criterion | My Approach |
 |-----------|-------------|
 | **Completeness** | Full end-to-end demo: voice in → structured knowledge out → Q&A |
 | **Creativity** | Knowledge *preservation*, not another chatbot |
 | **Design** | Field-usable UI — works on a tablet on the factory floor |
 | **Effectiveness** | Measurable: onboarding time ↓, repeat failure rate ↓ |
-| **Michigan Impact** | Built for Michigan's #1 industry, by Michigan builders |
+| **Michigan Impact** | Built for Michigan's #1 industry, by a Michigan builder |
 
 ---
 
