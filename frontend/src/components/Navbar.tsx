@@ -25,7 +25,6 @@ const Navbar = () => {
           <div className="flex items-center gap-8">
             <div className="hidden lg:flex items-center gap-4">
               {navItems.map((item) => {
-                const Icon = item.icon
                 const isActive = location.pathname === item.path
                 return (
                   <Link
