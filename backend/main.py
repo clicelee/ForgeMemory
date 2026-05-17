@@ -66,20 +66,24 @@ async def reset_db():
     try:
         # 1. Clear PostgreSQL
         db.query(db_models.Knowledge).delete()
-        db.query(db_models.QAHistory).delete()
+        db.query(db_models.ChatHistory).delete() # Corrected from QAHistory
         db.commit()
         
         # 2. Clear ChromaDB
         try:
-            vector_store.client.delete_collection(vector_store.collection_name)
-            vector_store.client.delete_collection(vector_store.audio_collection_name)
+            # Check if collections exist before deleting, or just try/except
+            for collection in [vector_store.collection_name, vector_store.audio_collection_name]:
+                try:
+                    vector_store.client.delete_collection(collection)
+                except:
+                    pass
             # Re-create collections
             vector_store.client.get_or_create_collection(name=vector_store.collection_name, metadata={"hnsw:space": "cosine"})
             vector_store.client.get_or_create_collection(name=vector_store.audio_collection_name, metadata={"hnsw:space": "cosine"})
         except Exception as ve:
             print(f"Chroma clear warning: {ve}")
             
-        return {"status": "success", "message": "All data has been purged."}
+        return {"status": "success", "message": "Database and Vector Store have been purged."}
     except Exception as e:
         db.rollback()
         return {"status": "error", "detail": str(e)}
