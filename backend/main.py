@@ -55,6 +55,37 @@ app.include_router(ingest.router, prefix=settings.API_V1_STR, tags=["ingest"])
 app.include_router(query.router, prefix=settings.API_V1_STR, tags=["query"])
 app.include_router(knowledge.router, prefix=settings.API_V1_STR, tags=["knowledge"])
 
+# TEMPORARY DEBUG ENDPOINT - DELETE AFTER USE
+@app.get("/debug/reset-db")
+async def reset_db():
+    from app.core.database import SessionLocal, engine
+    from app.models import db_models
+    from ai.utils.vector_store import vector_store
+    
+    db = SessionLocal()
+    try:
+        # 1. Clear PostgreSQL
+        db.query(db_models.Knowledge).delete()
+        db.query(db_models.QAHistory).delete()
+        db.commit()
+        
+        # 2. Clear ChromaDB
+        try:
+            vector_store.client.delete_collection(vector_store.collection_name)
+            vector_store.client.delete_collection(vector_store.audio_collection_name)
+            # Re-create collections
+            vector_store.client.get_or_create_collection(name=vector_store.collection_name, metadata={"hnsw:space": "cosine"})
+            vector_store.client.get_or_create_collection(name=vector_store.audio_collection_name, metadata={"hnsw:space": "cosine"})
+        except Exception as ve:
+            print(f"Chroma clear warning: {ve}")
+            
+        return {"status": "success", "message": "All data has been purged."}
+    except Exception as e:
+        db.rollback()
+        return {"status": "error", "detail": str(e)}
+    finally:
+        db.close()
+
 @app.get("/")
 async def root():
     return {"message": "Welcome to ForgeMemory API", "docs": "/docs"}
