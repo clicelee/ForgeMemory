@@ -59,12 +59,17 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({ onRecordingComplete, isUp
   }
 
   const stopRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop()
-      setIsRecording(false)
+    console.log("Stop button clicked, isRecording:", isRecording);
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+      
       if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current)
+        cancelAnimationFrame(animationRef.current);
       }
+    } else {
+      // Fallback: force state to false if recorder is already dead
+      setIsRecording(false);
     }
   }
 
