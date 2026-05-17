@@ -23,7 +23,8 @@ The manuals tell you how to run the machine. They don't tell you what Bob does w
 
 ## The Solution
 
-ForgeMemory gives every factory floor worker a simple interface to capture what they know — voice notes, maintenance logs, repair stories — and uses IBM Granite LLM + RAG to transform that input into:
+ForgeMemory gives every factory floor worker a simple interface to capture what they know — voice notes, maintenance logs, repair stories — and uses IBM Granite LLM + RAG to transform that input into institutional knowledge.
+The manuals tell you how to run the machine. They don't tell you what Bob does when it makes *that* sound. Now, ForgeMemory doesn't just listen to Bob's words — it listens to the machine itself. By analyzing the audio features (frequency, timbre, energy) of machine noises, we can match current faults to historical recordings with 90%+ similarity.
 
 | Output | Description |
 |--------|-------------|
@@ -34,12 +35,10 @@ ForgeMemory gives every factory floor worker a simple interface to capture what 
 
 ---
 
-## The Solution
+## Architecture
 
-ForgeMemory gives every factory floor worker a simple interface to capture what they know — voice notes, maintenance logs, repair stories — and uses IBM Granite LLM + RAG to transform that input into institutional knowledge.
+<img width="839" height="448" alt="Screenshot 2026-05-16 at 9 20 45 PM" src="https://github.com/user-attachments/assets/161ec78d-94d6-4bd8-be45-6a2e75a69f55" />
 
-**NEW: Multimodal Sound Analysis**
-The manuals tell you how to run the machine. They don't tell you what Bob does when it makes *that* sound. Now, ForgeMemory doesn't just listen to Bob's words — it listens to the machine itself. By analyzing the audio features (frequency, timbre, energy) of machine noises, we can match current faults to historical recordings with 90%+ similarity.
 
 ---
 
