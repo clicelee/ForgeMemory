@@ -36,7 +36,21 @@ class VectorStore:
             print(f"❌ Failed to initialize ChromaDB collections: {e}")
             raise e
 
+    def _get_or_create_collections(self):
+        try:
+            self.collection = self.client.get_or_create_collection(
+                name=self.collection_name,
+                metadata={"hnsw:space": "cosine"}
+            )
+            self.audio_collection = self.client.get_or_create_collection(
+                name=self.audio_collection_name,
+                metadata={"hnsw:space": "cosine"}
+            )
+        except Exception as e:
+            print(f"❌ Failed to get/create ChromaDB collections: {e}")
+
     def add_documents(self, texts: List[str], metadatas: List[Dict[str, Any]], ids: List[str]):
+        self._get_or_create_collections() # Ensure collections exist
         embeddings = granite_client.embed(texts)
         self.collection.add(
             embeddings=embeddings,
@@ -46,6 +60,7 @@ class VectorStore:
         )
 
     def add_audio_features(self, features: List[np.ndarray], metadatas: List[Dict[str, Any]], ids: List[str]):
+        self._get_or_create_collections() # Ensure collections exist
         # Convert numpy arrays to list of floats for ChromaDB
         embeddings = [f.tolist() for f in features]
         self.audio_collection.add(
