@@ -27,9 +27,31 @@ async def ingest_knowledge(
 
         if file:
             try:
-                final_content = await file_service.parse_file(file)
-                source_name = file.filename
-                source_type = "file"
+                # If it's an audio file, save it to static/audio for playback
+                is_audio = file.content_type.startswith("audio/") or file.filename.endswith((".wav", ".mp3", ".m4a"))
+                if is_audio:
+                    import uuid
+                    import os
+                    import shutil
+                    ext = os.path.splitext(file.filename)[1] or ".wav"
+                    unique_filename = f"{uuid.uuid4()}{ext}"
+                    save_path = os.path.join("static", "audio", unique_filename)
+                    os.makedirs(os.path.dirname(save_path), exist_ok=True)
+                    
+                    # We need to read the file to parse it, but also save it
+                    file_content = await file.read()
+                    with open(save_path, "wb") as buffer:
+                        buffer.write(file_content)
+                    
+                    # Reset file pointer for parsing
+                    file.file.seek(0)
+                    final_content = await file_service.parse_file(file)
+                    source_name = unique_filename
+                    source_type = "voice" if is_audio else "file"
+                else:
+                    final_content = await file_service.parse_file(file)
+                    source_name = file.filename
+                    source_type = "file"
             except Exception as fe:
                 logging.error(f"File parsing error: {str(fe)}")
                 raise HTTPException(status_code=500, detail=f"Failed to parse file: {str(fe)}")
@@ -76,10 +98,20 @@ async def ingest_voice(
 ):
     import tempfile
     import os
-    suffix = os.path.splitext(file.filename)[1] or ".wav"
-    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-        tmp.write(await file.read())
-        tmp_path = tmp.name
+    import uuid
+    
+    # 0. Save file permanently for playback
+    ext = os.path.splitext(file.filename)[1] or ".wav"
+    unique_filename = f"{uuid.uuid4()}{ext}"
+    save_path = os.path.join("static", "audio", unique_filename)
+    os.makedirs(os.path.dirname(save_path), exist_ok=True)
+    
+    file_content = await file.read()
+    with open(save_path, "wb") as buffer:
+        buffer.write(file_content)
+    
+    # We use this temp path for processing (stt, acoustic)
+    tmp_path = save_path 
 
     try:
         # 1. Transcribe
@@ -108,7 +140,7 @@ async def ingest_voice(
                 content=final_content,
                 category=category,
                 source_type="voice",
-                source_name=file.filename,
+                source_name=unique_filename,
                 audio_path=tmp_path
             )
         except Exception as ae:
@@ -120,7 +152,7 @@ async def ingest_voice(
             content=final_content,
             category=category,
             source_type="voice",
-            source_name=file.filename,
+            source_name=unique_filename,
             structured_data=ai_result.get("structured_data")
         )
         db.add(db_knowledge)
@@ -133,6 +165,5 @@ async def ingest_voice(
     except Exception as e:
         logging.error(f"Unexpected voice ingestion error: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
-    finally:
-        if os.path.exists(tmp_path):
-            os.remove(tmp_path)
+    # Note: We NO LONGER remove tmp_path because it's our permanent save_path now
+
