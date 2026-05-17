@@ -135,29 +135,11 @@ forgememory/
 ├── frontend/          # React app
 ├── backend/           # FastAPI server
 ├── ai/                # AI pipeline modules
-├── docs/              # Documentation
 ├── docker-compose.yml
 ├── .env.example
 └── README.md
 ```
 
----
-
-## Judging Criteria Alignment
-
-| Criterion | My Approach |
-|-----------|-------------|
-| **Completeness** | Full end-to-end demo: voice in → structured knowledge out → Q&A |
-| **Creativity** | Knowledge *preservation*, not another chatbot |
-| **Design** | Field-usable UI — works on a tablet on the factory floor |
-| **Effectiveness** | Measurable: onboarding time ↓, repeat failure rate ↓ |
-| **Michigan Impact** | Built for Michigan's #1 industry, by a Michigan builder |
-
----
-
-## License
-
-MIT License — see [LICENSE](LICENSE)
 
 ---
 
