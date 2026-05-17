@@ -17,17 +17,27 @@ class RAGPipeline:
             features = audio_processor.extract_features(audio_path)
             if features is not None:
                 audio_results = vector_store.query_audio(features, n_results=3)
-                # Extract text context from audio metadata if available
-                if audio_results.get("metadatas"):
+                # CRITICAL: Extract rich text context from the metadata linked to this sound
+                if audio_results.get("metadatas") and len(audio_results["metadatas"]) > 0:
                     for meta in audio_results["metadatas"][0]:
                         if "text_content" in meta:
-                            context_list.append(f"[Audio Match] {meta['text_content']}")
+                            context_list.append(f"[Found via Acoustic Match] {meta['text_content']}")
+                        elif "content" in meta:
+                            context_list.append(f"[Found via Acoustic Match] {meta['content']}")
 
-        # 2. Text Retrieval
+        # 2. Text Retrieval (Semantic Search)
         try:
             text_results = vector_store.query(question, n_results=self.top_k)
-            if text_results.get("documents"):
-                context_list.extend(text_results["documents"][0])
+            if text_results.get("documents") and len(text_results["documents"]) > 0:
+                for doc in text_results["documents"][0]:
+                    if doc.strip():
+                        context_list.append(f"[Knowledge Entry] {doc}")
+            
+            # Also check metadatas of text results for titles/categories
+            if text_results.get("metadatas") and len(text_results["metadatas"]) > 0:
+                for meta in text_results["metadatas"][0]:
+                    if "title" in meta:
+                        context_list.append(f"[Context: {meta.get('category', 'General')}] Subject: {meta['title']}")
         except Exception as e:
             import logging
             logging.warning(f"Text retrieval failed: {str(e)}")
