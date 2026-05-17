@@ -87,27 +87,8 @@ Deployment        Docker Compose + IBM Cloud
 
 ### Overview
 
-```text
-┌─────────────────────────────────────────────────────┐
-│                   FRONTEND (React)                  │
-│  Capture Page │ Assistant Page │ Knowledge Page     │
-│  (NEW: Voice Visualizer & Multimodal Chat)          │
-└──────────────────────┬──────────────────────────────┘
-                       │ REST API (JSON + Multipart)
-┌──────────────────────▼──────────────────────────────┐
-│                  BACKEND (FastAPI)                  │
-│   /ingest    │    /query/multimodal    │    /knowledge
-│                                                     │
-│   file_service ──► ai_service ──► storage_service   │
-└──────────────────────┬──────────────────────────────┘
-                       │
-        ┌──────────────┼──────────────┐
-        ▼              ▼              ▼
-┌──────────────┐ ┌──────────┐ ┌────────────┐
-│ IBM watsonx  │ │ ChromaDB │ │ PostgreSQL │
-│ Granite LLM  │ │ Vector   │ │ Metadata   │
-└──────────────┘ └──────────┘ └────────────┘
-```
+<img width="839" height="448" alt="Screenshot 2026-05-16 at 9 20 45 PM" src="https://github.com/user-attachments/assets/5aef2bbc-8094-4283-bfc9-fae61f366d05" />
+
 
 ### 1. Knowledge Ingest Pipeline
 
@@ -219,17 +200,6 @@ forgememory/
 
 ---
 
-## Judging Criteria Alignment
-
-| Criterion | My Approach |
-|-----------|-------------|
-| **Completeness** | Full end-to-end demo: voice in → structured knowledge out → Q&A |
-| **Creativity** | Knowledge *preservation*, not another chatbot |
-| **Design** | Field-usable UI — works on a tablet on the factory floor |
-| **Effectiveness** | Measurable: onboarding time ↓, repeat failure rate ↓ |
-| **Michigan Impact** | Built for Michigan's #1 industry, by a Michigan builder |
-
----
 
 ## License
 
