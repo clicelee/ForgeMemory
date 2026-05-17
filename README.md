@@ -82,6 +82,19 @@ Deployment        Docker Compose + IBM Cloud
 
 ---
 
+## Technical Deep Dive
+
+### 1. Multimodal Acoustic RAG
+Unlike standard RAG systems that only store text embeddings, our architecture utilizes dual collections in ChromaDB. One stores standard Granite text embeddings, and the other stores proprietary **Acoustic Feature Vectors**. When a machine noise is captured, we bypass generic audio-to-text models. Instead, we use `Librosa` to perform rigorous signal processing, extracting Mel-frequency cepstral coefficients (MFCCs) for waveform shape, Spectral Centroids for pitch/timbre, and RMS Energy for volume variations. These are concatenated into a flattened mathematical signature of the machine's failure state.
+
+### 2. Intelligent Data Structuring via watsonx.ai
+When a messy voice transcript (parsed locally via OpenAI Whisper) is ingested, the system passes this unstructured text to the `ibm/granite-8b-code-instruct` model via the **watsonx.ai API**. Using a strict extraction prompt, Granite intelligently parses the colloquial shop-floor language and outputs a perfectly formatted JSON object. This auto-categorizes the issue, isolates symptoms, and generates a step-by-step Standard Operating Procedure (SOP), transforming a passing human thought into a permanent digital asset.
+
+### 3. Cross-Modal Retrieval
+During a query, if a user uploads a machine noise, the system queries the acoustic vector database first. It retrieves the rich text metadata linked to that specific sound signature, appends it to the user's prompt context, and allows the Granite LLM to synthetically reason out the solution. It’s not keyword matching; it is true mathematical pattern recognition.
+
+---
+
 ## Quick Start
 
 ### Prerequisites
