@@ -141,6 +141,7 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({ onRecordingComplete, isUp
 
       <div className="flex flex-col items-center gap-3">
         <button
+          type="button"
           onClick={isRecording ? stopRecording : startRecording}
           disabled={isUploading}
           className={clsx(
