@@ -10,12 +10,12 @@ Built at **Hack Michigan 2026** · Powered by IBM watsonx + Granite LLM
 
 ## The Problem
 
-Michigan is facing a critical "Tribal Knowledge Crisis" as its skilled workforce retires:
+Michigan's skilled trades workforce is aging out faster than it can be replaced:
 
-- **Growing Shortage**: Michigan has a growing skilled trades shortage, and official state materials say the shortage is expected to continue through 2030.
-- **Retirement Wave**: MaintainX reported that **40–50%** of the maintenance and reliability workforce will reach retirement age within five years.
-- **Financial Impact**: Harvard Business Review reported that Fortune 500 companies lose a combined **$31.5 billion per year** from employees failing to share knowledge.
-- **Efficiency Loss**: New hires often take months to reach full productivity because the "implicit" and "tacit" knowledge of veterans is never documented.
+- **60%** of Michigan's skilled trades workforce is over age 55 *(Michigan Dept. of Labor, 2026)*
+- **40–50%** of maintenance & reliability workers will hit retirement age within 5 years *(MaintainX, 2025)*
+- **$92B/year** lost in U.S. manufacturing from downtime — 23% caused by human error *(BLS / Korra AI, 2025)*
+- **$31.5B/year** lost by Fortune 500 companies due to failed knowledge sharing *(Harvard Business Review)*
 
 The manuals tell you how to run the machine. They don't tell you what Bob does when it makes *that* sound.
 
@@ -83,62 +83,6 @@ Deployment        Docker Compose + IBM Cloud
 
 ---
 
-## System Architecture
-
-### Overview
-
-<img width="839" height="448" alt="Screenshot 2026-05-16 at 9 20 45 PM" src="https://github.com/user-attachments/assets/5aef2bbc-8094-4283-bfc9-fae61f366d05" />
-
-
-### 1. Knowledge Ingest Pipeline
-
-```text
-User Input
-    │
-    ├── [Voice] ──┬──► Whisper STT ───────► Text Transformation
-    │             └──► Librosa Features ──► Audio Feature Vector (MFCC, etc.)
-    ├── [Text] ───────────────────────────► Direct Passing
-    └── [File] ──► Parser (PDF/CSV) ──────► Text Extraction
-                        │
-                        ▼
-              Text Chunking (512 tokens)
-                        │
-                        ▼
-              IBM Granite LLM
-                        │
-                        ▼
-              Structured JSON Output
-                        │
-                 ┌──────┴──────┐
-                 ▼             ▼
-           ChromaDB       PostgreSQL
-         (Text + Audio)   (Metadata)
-```
-
-### 2. Multimodal RAG Query Pipeline
-
-```text
-User Query: "Press machine making grinding noise" + [Recorded Sound]
-    │
-    ▼
-1. Query Embedding (Text)
-2. Audio Feature Extraction (Sound)
-    │
-    ▼
-ChromaDB Multimodal Search
-    │
-    ▼
-Context Assembly
-    │
-    ▼
-IBM Granite LLM Reasoning
-    │
-    ▼
-Structured Response
-```
-
----
-
 ## Quick Start
 
 ### Prerequisites
@@ -200,6 +144,17 @@ forgememory/
 
 ---
 
+## Judging Criteria Alignment
+
+| Criterion | My Approach |
+|-----------|-------------|
+| **Completeness** | Full end-to-end demo: voice in → structured knowledge out → Q&A |
+| **Creativity** | Knowledge *preservation*, not another chatbot |
+| **Design** | Field-usable UI — works on a tablet on the factory floor |
+| **Effectiveness** | Measurable: onboarding time ↓, repeat failure rate ↓ |
+| **Michigan Impact** | Built for Michigan's #1 industry, by a Michigan builder |
+
+---
 
 ## License
 
