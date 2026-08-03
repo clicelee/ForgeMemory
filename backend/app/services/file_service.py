@@ -54,6 +54,8 @@ class FileService:
             else:
                 raise HTTPException(status_code=400, detail=f"Unsupported file type: {content_type}")
 
+        except HTTPException:
+            raise
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Error parsing file {filename}: {str(e)}")
 

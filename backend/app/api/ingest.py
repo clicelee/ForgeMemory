@@ -85,6 +85,8 @@ async def ingest_knowledge(
                     source_name = file.filename
                     source_type = "file"
                 final_content = await file_service.parse_file(file)
+            except HTTPException:
+                raise
             except Exception as fe:
                 logger.error(f"File parsing error: {str(fe)}")
                 raise HTTPException(status_code=500, detail=f"Failed to parse file: {str(fe)}")
