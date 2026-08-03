@@ -1,15 +1,39 @@
-from fastapi import FastAPI, Request
+import logging
+import os
+import traceback
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request, Depends
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.orm import Session
+
 from app.core.config import settings
+
+# Configure logging before app modules load so their startup logs are visible
+logging.basicConfig(level=settings.LOG_LEVEL)
+logger = logging.getLogger(__name__)
+
+from app.core.database import Base, engine, get_db
+from app.models import db_models
 from app.api import health, ingest, query, knowledge
-import traceback
-import os
+from ai.utils.vector_store import vector_store
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        logger.info("Creating database tables...")
+        Base.metadata.create_all(bind=engine)
+        logger.info("Database tables ready")
+    except Exception as e:
+        logger.error(f"Database connection failed: {e}")
+    yield
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
-    openapi_url=f"{settings.API_V1_STR}/openapi.json"
+    openapi_url=f"{settings.API_V1_STR}/openapi.json",
+    lifespan=lifespan
 )
 
 # Ensure static/audio exists and mount it
@@ -27,19 +51,6 @@ async def global_exception_handler(request: Request, exc: Exception):
         }
     )
 
-@app.on_event("startup")
-async def startup_event():
-    from app.core.database import SessionLocal, engine, Base
-    
-    # 1. Create database tables
-    try:
-        print("🛠 Creating database tables...")
-        Base.metadata.create_all(bind=engine)
-        print("✅ Database tables ready!")
-    except Exception as db_e:
-        print(f"❌ Database connection failed: {db_e}")
-
-# Set up CORS
 if settings.CORS_ORIGINS:
     app.add_middleware(
         CORSMiddleware,
@@ -49,7 +60,6 @@ if settings.CORS_ORIGINS:
         allow_headers=["*"],
     )
 
-# Include routers
 app.include_router(health.router, prefix=settings.API_V1_STR, tags=["health"])
 app.include_router(ingest.router, prefix=settings.API_V1_STR, tags=["ingest"])
 app.include_router(query.router, prefix=settings.API_V1_STR, tags=["query"])
@@ -57,38 +67,26 @@ app.include_router(knowledge.router, prefix=settings.API_V1_STR, tags=["knowledg
 
 # TEMPORARY DEBUG ENDPOINT - DELETE AFTER USE
 @app.get("/debug/reset-db")
-async def reset_db():
-    from app.core.database import SessionLocal, engine
-    from app.models import db_models
-    from ai.utils.vector_store import vector_store
-    
-    db = SessionLocal()
+async def reset_db(db: Session = Depends(get_db)):
     try:
-        # 1. Clear PostgreSQL
         db.query(db_models.Knowledge).delete()
-        db.query(db_models.ChatHistory).delete() # Corrected from QAHistory
+        db.query(db_models.ChatHistory).delete()
         db.commit()
-        
-        # 2. Clear ChromaDB
+
         try:
-            # Check if collections exist before deleting, or just try/except
             for collection in [vector_store.collection_name, vector_store.audio_collection_name]:
                 try:
                     vector_store.client.delete_collection(collection)
-                except:
+                except Exception:
                     pass
-            # Re-create collections
-            vector_store.client.get_or_create_collection(name=vector_store.collection_name, metadata={"hnsw:space": "cosine"})
-            vector_store.client.get_or_create_collection(name=vector_store.audio_collection_name, metadata={"hnsw:space": "cosine"})
+            vector_store.refresh_collections()
         except Exception as ve:
-            print(f"Chroma clear warning: {ve}")
-            
+            logger.warning(f"Chroma clear warning: {ve}")
+
         return {"status": "success", "message": "Database and Vector Store have been purged."}
     except Exception as e:
         db.rollback()
         return {"status": "error", "detail": str(e)}
-    finally:
-        db.close()
 
 @app.get("/")
 async def root():

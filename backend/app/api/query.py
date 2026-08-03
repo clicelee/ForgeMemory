@@ -4,33 +4,33 @@ from app.core.database import get_db
 from app.models import db_models, schemas
 from app.services.ai_service import ai_service
 from typing import Optional
-import tempfile
+import logging
 import os
+import tempfile
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+async def _run_query(db: Session, question: str, audio_path: Optional[str] = None) -> schemas.QueryResponse:
+    result = await ai_service.process_query(question, audio_path=audio_path)
+
+    chat_entry = db_models.ChatHistory(
+        question=question,
+        answer=result["answer"],
+        context_used=result["context"]
+    )
+    db.add(chat_entry)
+    db.commit()
+
+    return schemas.QueryResponse(answer=result["answer"], context=result["context"])
 
 @router.post("/query", response_model=schemas.QueryResponse)
 async def query_knowledge(request: schemas.QueryRequest, db: Session = Depends(get_db)):
     try:
-        result = await ai_service.process_query(request.question)
-        
-        # Save to chat history
-        chat_entry = db_models.ChatHistory(
-            question=request.question,
-            answer=result["answer"],
-            context_used=result["context"]
-        )
-        db.add(chat_entry)
-        db.commit()
-        
-        return schemas.QueryResponse(
-            answer=result["answer"],
-            context=result["context"]
-        )
+        return await _run_query(db, request.question)
     except Exception as e:
-        import logging
-        logging.error(f"Error in query_knowledge: {str(e)}")
-        # Return a more descriptive error if possible
+        logger.error(f"Error in query_knowledge: {str(e)}")
         return schemas.QueryResponse(
             answer=f"I encountered an error while processing your request: {str(e)}. Please check if you have ingested any knowledge first or verify your API keys.",
             context=[]
@@ -50,21 +50,7 @@ async def query_multimodal(
             tmp_path = tmp.name
 
     try:
-        result = await ai_service.process_query(question, audio_path=tmp_path)
-        
-        # Save to chat history
-        chat_entry = db_models.ChatHistory(
-            question=question,
-            answer=result["answer"],
-            context_used=result["context"]
-        )
-        db.add(chat_entry)
-        db.commit()
-        
-        return schemas.QueryResponse(
-            answer=result["answer"],
-            context=result["context"]
-        )
+        return await _run_query(db, question, audio_path=tmp_path)
     finally:
         if tmp_path and os.path.exists(tmp_path):
             os.remove(tmp_path)

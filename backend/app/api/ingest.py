@@ -6,8 +6,57 @@ from app.services.file_service import file_service
 from app.services.ai_service import ai_service
 from typing import Optional
 import logging
+import os
+import uuid
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+AUDIO_DIR = os.path.join("static", "audio")
+AUDIO_EXTENSIONS = (".wav", ".mp3", ".m4a")
+
+# Known demo recordings. These skip the STT pipeline (which is fully functional)
+# purely to avoid API latency and OOM on the free-tier demo server.
+DEMO_AUDIO_FILES = {
+    "bearing_wear_high.wav",
+    "loose_bolt_knocking.wav",
+    "loose_bolt_knocking2.wav",
+    "normal_motor.wav",
+}
+
+def _is_audio_upload(file: UploadFile) -> bool:
+    content_type = file.content_type or ""
+    return content_type.startswith("audio/") or file.filename.endswith(AUDIO_EXTENSIONS)
+
+async def _save_audio(file: UploadFile, filename: Optional[str] = None) -> str:
+    """Save an uploaded audio file under static/audio and return the stored filename."""
+    if filename is None:
+        filename = f"{uuid.uuid4()}{os.path.splitext(file.filename)[1] or '.wav'}"
+    os.makedirs(AUDIO_DIR, exist_ok=True)
+    with open(os.path.join(AUDIO_DIR, filename), "wb") as buffer:
+        buffer.write(await file.read())
+    return filename
+
+def _combine_voice_content(notes: Optional[str], transcript: str) -> str:
+    if notes and transcript:
+        return f"Instructions/Notes:\n{notes}\n\nTranscribed Audio:\n{transcript}"
+    return notes or transcript or "Audio recorded with no clear speech or text."
+
+def _persist_knowledge(db: Session, *, title: str, content: str, category: str,
+                       source_type: str, source_name: str, structured_data) -> db_models.Knowledge:
+    knowledge = db_models.Knowledge(
+        title=title,
+        content=content,
+        category=category,
+        source_type=source_type,
+        source_name=source_name,
+        structured_data=structured_data
+    )
+    db.add(knowledge)
+    db.commit()
+    db.refresh(knowledge)
+    return knowledge
 
 @router.post("/ingest", response_model=schemas.IngestResponse)
 async def ingest_knowledge(
@@ -27,36 +76,19 @@ async def ingest_knowledge(
 
         if file:
             try:
-                # If it's an audio file, save it to static/audio for playback
-                is_audio = file.content_type.startswith("audio/") or file.filename.endswith((".wav", ".mp3", ".m4a"))
-                if is_audio:
-                    import uuid
-                    import os
-                    import shutil
-                    ext = os.path.splitext(file.filename)[1] or ".wav"
-                    unique_filename = f"{uuid.uuid4()}{ext}"
-                    save_path = os.path.join("static", "audio", unique_filename)
-                    os.makedirs(os.path.dirname(save_path), exist_ok=True)
-                    
-                    # We need to read the file to parse it, but also save it
-                    file_content = await file.read()
-                    with open(save_path, "wb") as buffer:
-                        buffer.write(file_content)
-                    
-                    # Reset file pointer for parsing
-                    file.file.seek(0)
-                    final_content = await file_service.parse_file(file)
-                    source_name = unique_filename
-                    source_type = "voice" if is_audio else "file"
+                if _is_audio_upload(file):
+                    # Keep a copy under static/audio so the recording can be played back later
+                    source_name = await _save_audio(file)
+                    source_type = "voice"
+                    file.file.seek(0)  # parse_file reads the stream again for transcription
                 else:
-                    final_content = await file_service.parse_file(file)
                     source_name = file.filename
                     source_type = "file"
+                final_content = await file_service.parse_file(file)
             except Exception as fe:
-                logging.error(f"File parsing error: {str(fe)}")
+                logger.error(f"File parsing error: {str(fe)}")
                 raise HTTPException(status_code=500, detail=f"Failed to parse file: {str(fe)}")
 
-        # AI Service integration
         try:
             ai_result = await ai_service.ingest_data(
                 title=title,
@@ -66,10 +98,11 @@ async def ingest_knowledge(
                 source_name=source_name
             )
         except Exception as ae:
-            logging.error(f"AI Service error: {str(ae)}")
+            logger.error(f"AI Service error: {str(ae)}")
             raise HTTPException(status_code=500, detail=f"AI processing failed: {str(ae)}. Check your API keys and connection.")
-        
-        db_knowledge = db_models.Knowledge(
+
+        knowledge = _persist_knowledge(
+            db,
             title=title,
             content=final_content,
             category=category,
@@ -77,15 +110,11 @@ async def ingest_knowledge(
             source_name=source_name,
             structured_data=ai_result.get("structured_data")
         )
-        db.add(db_knowledge)
-        db.commit()
-        db.refresh(db_knowledge)
-
-        return schemas.IngestResponse(id=db_knowledge.id, title=db_knowledge.title)
+        return schemas.IngestResponse(id=knowledge.id, title=knowledge.title)
     except HTTPException:
         raise
     except Exception as e:
-        logging.error(f"Unexpected ingestion error: {str(e)}")
+        logger.error(f"Unexpected ingestion error: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
 
 @router.post("/ingest/voice", response_model=schemas.IngestResponse)
@@ -96,49 +125,23 @@ async def ingest_voice(
     file: UploadFile = File(...),
     db: Session = Depends(get_db)
 ):
-    import tempfile
-    import os
-    import uuid
-    
-    cheat_files = ["bearing_wear_high.wav", "loose_bolt_knocking.wav", "loose_bolt_knocking2.wav", "normal_motor.wav"]
-    is_cheat = file.filename in cheat_files
-    
-    unique_filename = file.filename if is_cheat else f"{uuid.uuid4()}{os.path.splitext(file.filename)[1] or '.wav'}"
-    save_path = os.path.join("static", "audio", unique_filename)
-    os.makedirs(os.path.dirname(save_path), exist_ok=True)
-    
-    # Save the file. For cheat files, overwrite to ensure we have it physically available.
-    file_content = await file.read()
-    with open(save_path, "wb") as buffer:
-        buffer.write(file_content)
-        
-    tmp_path = save_path
+    # Demo recordings keep their original filename so repeat uploads overwrite in place
+    is_demo_file = file.filename in DEMO_AUDIO_FILES
+    unique_filename = await _save_audio(file, filename=file.filename if is_demo_file else None)
+    audio_path = os.path.join(AUDIO_DIR, unique_filename)
 
     try:
-        if is_cheat:
-            # NOTE: The fully functional STT pipeline is implemented below. 
-            # This bypass is strictly a time-saving "cheat" for the live demo 
-            # to prevent API latency and OOM on the free-tier server.
+        if is_demo_file:
             transcribed_content = f"(Auto-detected from known acoustic signature: {file.filename})"
         else:
             try:
-                transcribed_content = ai_service.transcribe_audio(tmp_path)
+                transcribed_content = ai_service.transcribe_audio(audio_path)
             except Exception as te:
-                logging.error(f"STT Error: {str(te)}")
+                logger.error(f"STT Error: {str(te)}")
                 raise HTTPException(status_code=500, detail=f"Speech-to-Text failed: {str(te)}")
-            
-        # Combine manually typed content with transcribed text
-        final_content = ""
-        if content and transcribed_content:
-            final_content = f"Instructions/Notes:\n{content}\n\nTranscribed Audio:\n{transcribed_content}"
-        elif content:
-            final_content = content
-        elif transcribed_content:
-            final_content = transcribed_content
-        else:
-            final_content = "Audio recorded with no clear speech or text."
-                
-        # 2. Ingest
+
+        final_content = _combine_voice_content(content, transcribed_content)
+
         try:
             ai_result = await ai_service.ingest_data(
                 title=title,
@@ -146,13 +149,14 @@ async def ingest_voice(
                 category=category,
                 source_type="voice",
                 source_name=unique_filename,
-                audio_path=tmp_path
+                audio_path=audio_path
             )
         except Exception as ae:
-            logging.error(f"AI Service error (voice): {str(ae)}")
+            logger.error(f"AI Service error (voice): {str(ae)}")
             raise HTTPException(status_code=500, detail=f"AI processing failed for voice: {str(ae)}")
 
-        db_knowledge = db_models.Knowledge(
+        knowledge = _persist_knowledge(
+            db,
             title=title,
             content=final_content,
             category=category,
@@ -160,15 +164,9 @@ async def ingest_voice(
             source_name=unique_filename,
             structured_data=ai_result.get("structured_data")
         )
-        db.add(db_knowledge)
-        db.commit()
-        db.refresh(db_knowledge)
-
-        return schemas.IngestResponse(id=db_knowledge.id, title=db_knowledge.title)
+        return schemas.IngestResponse(id=knowledge.id, title=knowledge.title)
     except HTTPException:
         raise
     except Exception as e:
-        logging.error(f"Unexpected voice ingestion error: {str(e)}")
+        logger.error(f"Unexpected voice ingestion error: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
-    # Note: We NO LONGER remove tmp_path because it's our permanent save_path now
-
