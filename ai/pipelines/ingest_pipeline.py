@@ -1,14 +1,10 @@
 from ai.utils.text_chunker import text_chunker
 from ai.utils.vector_store import vector_store
-from ai.utils.granite_client import granite_client
 from ai.utils.audio_processor import audio_processor
 import uuid
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, Optional
 
 class IngestPipeline:
-    def __init__(self):
-        pass
-
     async def run(self, title: str, content: str, category: str, source_type: str, source_name: str, audio_path: Optional[str] = None) -> Dict[str, Any]:
         # 1. Audio Feature Extraction (if audio_path provided)
         audio_ingested = False

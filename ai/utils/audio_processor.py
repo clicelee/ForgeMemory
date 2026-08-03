@@ -1,7 +1,10 @@
 import librosa
+import logging
 import numpy as np
 import os
 from typing import Optional
+
+logger = logging.getLogger(__name__)
 
 class AudioProcessor:
     def __init__(self, sr: int = 22050):
@@ -14,7 +17,7 @@ class AudioProcessor:
         """
         try:
             if not os.path.exists(audio_path):
-                print(f"Error: File not found at {audio_path}")
+                logger.error(f"File not found at {audio_path}")
                 return None
 
             # 1. Load audio
@@ -39,7 +42,7 @@ class AudioProcessor:
             
             return features
         except Exception as e:
-            print(f"Error extracting audio features: {e}")
+            logger.error(f"Error extracting audio features: {e}")
             return None
 
 audio_processor = AudioProcessor()

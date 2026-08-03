@@ -1,7 +1,6 @@
 import whisper
 import os
 import torch
-from typing import Optional
 
 class STTPipeline:
     def __init__(self):
