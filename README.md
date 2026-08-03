@@ -1,10 +1,10 @@
-# 🔧 ForgeMemory
+# ForgeMemory
 
 > *"The machine breaks. Bob knows how to fix it. Bob is retiring next year. Then what?"*
 
-**ForgeMemory** is an AI-powered knowledge capture platform that transforms Michigan manufacturing workers' decades of tacit expertise into structured, searchable institutional knowledge — before it walks out the door.
+ForgeMemory is a knowledge capture platform for manufacturing floors. It records what veteran technicians know — voice notes, repair stories, and the machine sounds themselves — and turns it into a structured, searchable knowledge base that outlives any single employee.
 
-Built at **Hack Michigan 2026** · Powered by IBM watsonx + Granite LLM
+Built at Hack Michigan 2026 on IBM watsonx.
 
 ---
 
@@ -13,56 +13,54 @@ Built at **Hack Michigan 2026** · Powered by IBM watsonx + Granite LLM
 Michigan's skilled trades workforce is aging out faster than it can be replaced:
 
 - **60%** of Michigan's skilled trades workforce is over age 55 *(Michigan Dept. of Labor, 2026)*
-- **40–50%** of maintenance & reliability workers will hit retirement age within 5 years *(MaintainX, 2025)*
-- **$92B/year** lost in U.S. manufacturing from downtime — 23% caused by human error *(BLS / Korra AI, 2025)*
-- **$31.5B/year** lost by Fortune 500 companies due to failed knowledge sharing *(Harvard Business Review)*
+- **40–50%** of maintenance and reliability workers reach retirement age within 5 years *(MaintainX, 2025)*
+- **$92B/year** lost in U.S. manufacturing to downtime, 23% of it caused by human error *(BLS / Korra AI, 2025)*
+- **$31.5B/year** lost by Fortune 500 companies to failed knowledge sharing *(Harvard Business Review)*
 
-The manuals tell you how to run the machine. They don't tell you what Bob does when it makes *that* sound.
+Manuals document how to run a machine. They don't document what a 30-year veteran does when it makes *that* sound.
 
 ---
 
 ## The Solution
 
-ForgeMemory gives every factory floor worker a simple interface to capture what they know — voice notes, maintenance logs, repair stories — and uses IBM Granite LLM + RAG to transform that input into institutional knowledge.
-The manuals tell you how to run the machine. They don't tell you what Bob does when it makes *that* sound. Now, ForgeMemory doesn't just listen to Bob's words — it listens to the machine itself. By analyzing the audio features (frequency, timbre, energy) of machine noises, we can match current faults to historical recordings with 90%+ similarity.
+ForgeMemory gives every floor worker a simple interface to capture what they know, and it listens to more than words: machine noises are fingerprinted and indexed alongside the text, so a fault can be diagnosed by the sound it makes.
 
-| Output | Description |
-|--------|-------------|
-| 🛠 **Troubleshooting Assistant** | Q&A chatbot trained on your plant's real repair history |
-| 📋 **Auto-generated SOPs** | Structured standard operating procedures from unstructured notes |
-| 🎓 **Onboarding Guides** | New hire training docs generated from veteran expertise |
-| 🔊 **Sound Diagnostic Search** | Match machine noises to past incidents to diagnose faults |
+| Feature | Description |
+|---------|-------------|
+| **Knowledge Capture** | Record a voice note, upload a document, or type a quick entry from the shop floor. Speech is transcribed locally with Whisper. |
+| **Acoustic Diagnosis** | Machine sounds are converted to acoustic signatures and matched against past incident recordings. |
+| **Troubleshooting Assistant** | A RAG chatbot grounded in the plant's own repair history. Answers follow a diagnosis → recommended action → safety format. |
+| **Knowledge Library** | A searchable, categorized archive of every entry, with playback of the original recordings. |
 
 ---
 
 ## Architecture
 
-<img width="839" height="448" alt="Screenshot 2026-05-16 at 9 20 45 PM" src="https://github.com/user-attachments/assets/161ec78d-94d6-4bd8-be45-6a2e75a69f55" />
-
+<img width="839" height="448" alt="Screenshot 2026-05-16 at 9 20 45 PM" src="https://github.com/user-attachments/assets/161ec78d-94d6-4bd8-be45-6a2e75a69f55" />
 
 ---
 
-## Demo Flow
+## How It Works
 
 ```
-Bob (veteran, 58yo)
-  └── records voice memo while fixing press machine
-      └── "This vibration? Usually bearing wear. Check bolt 3 first..."
-      └── [Audio captured: grinding frequency at 4kHz]
+Bob (veteran, 30 years on the floor)
+  └── records a voice memo while fixing the press machine
+      "This vibration? Usually bearing wear. Check bolt 3 first..."
+      [machine noise captured alongside the note]
 
 ForgeMemory
-  └── Whisper STT → text
-  └── Librosa → Audio Feature Vector (MFCC, Spectral Centroid)
-      └── IBM Granite → structured knowledge entry
-          └── stored in Vector DB (Text + Audio Embeddings)
+  └── Whisper (local) → transcript
+  └── librosa → acoustic signature (MFCC, spectral centroid, RMS energy)
+  └── Granite embeddings → ChromaDB (separate text and audio collections)
 
 Jay (new hire)
-  └── records a weird noise from the machine
+  └── records the same grinding noise months later
   └── asks: "What is this sound?"
-      └── Multimodal RAG retrieves Bob's entry based on sound similarity
-          └── IBM Granite answers: "That sound matches Bob's 2024 bearing failure (87% similarity).
-               Likely cause: bearing wear.
-               Steps: 1. Check bolt 3, 2. Inspect bearing housing..."
+      └── acoustic match retrieves Bob's entry; semantic search adds related context
+      └── Granite answers from that context:
+          Diagnosis: matches a recorded bearing-wear incident on this press
+          Recommended Action: check bolt 3, then inspect the bearing housing
+          Safety: lock out the machine before opening the housing
 ```
 
 ---
@@ -70,28 +68,35 @@ Jay (new hire)
 ## Tech Stack
 
 ```
-Frontend          React + Tailwind CSS + Shadcn/UI
-Backend           Python + FastAPI
-AI Core           IBM watsonx.ai + Granite LLM
-RAG Pipeline      LangChain + ChromaDB (Multimodal)
-Speech-to-Text    OpenAI Whisper (local)
-Audio Analysis    Librosa (MFCC, Spectral Centroid)
-Database          PostgreSQL (metadata) + ChromaDB (vectors)
-Deployment        Docker Compose + IBM Cloud
+Frontend         React 18 + TypeScript + Vite + Tailwind CSS
+Backend          FastAPI + SQLAlchemy + PostgreSQL
+LLM              IBM watsonx.ai — ibm/granite-8b-code-instruct
+Embeddings       IBM watsonx.ai — ibm/granite-embedding-278m-multilingual
+Vector Store     ChromaDB (text and acoustic collections)
+Speech-to-Text   OpenAI Whisper, run locally
+Audio Analysis   librosa (MFCC, spectral centroid, RMS energy)
+Deployment       Docker Compose
 ```
 
 ---
 
 ## Technical Deep Dive
 
-### 1. Multimodal Acoustic RAG
-Unlike standard RAG systems that only store text embeddings, our architecture utilizes dual collections in ChromaDB. One stores standard Granite text embeddings, and the other stores proprietary **Acoustic Feature Vectors**. When a machine noise is captured, we bypass generic audio-to-text models. Instead, we use `Librosa` to perform rigorous signal processing, extracting Mel-frequency cepstral coefficients (MFCCs) for waveform shape, Spectral Centroids for pitch/timbre, and RMS Energy for volume variations. These are concatenated into a flattened mathematical signature of the machine's failure state.
+### Acoustic fingerprinting
 
-### 2. Intelligent Data Structuring via watsonx.ai
-When a messy voice transcript (parsed locally via OpenAI Whisper) is ingested, the system passes this unstructured text to the `ibm/granite-8b-code-instruct` model via the **watsonx.ai API**. Using a strict extraction prompt, Granite intelligently parses the colloquial shop-floor language and outputs a perfectly formatted JSON object. This auto-categorizes the issue, isolates symptoms, and generates a step-by-step Standard Operating Procedure (SOP), transforming a passing human thought into a permanent digital asset.
+Machine noise is treated as a signal, not as speech. librosa extracts 13 Mel-frequency cepstral coefficients (waveform shape), the spectral centroid (timbre) and RMS energy (volume), each averaged over time and concatenated into a compact acoustic signature. Signatures are stored in a dedicated ChromaDB collection with cosine distance, so "what does this sound like?" becomes a nearest-neighbor query over past incidents.
 
-### 3. Cross-Modal Retrieval
-During a query, if a user uploads a machine noise, the system queries the acoustic vector database first. It retrieves the rich text metadata linked to that specific sound signature, appends it to the user's prompt context, and allows the Granite LLM to synthetically reason out the solution. It’s not keyword matching; it is true mathematical pattern recognition.
+### Ingestion pipeline
+
+Voice notes are transcribed by a local Whisper model — only text leaves the server, for embedding. Transcripts and documents are chunked (512 characters with 64 overlap), embedded with Granite, and stored in the text collection. When a machine recording accompanies an entry, its acoustic signature is stored with the full fix description attached as metadata.
+
+### Cross-modal retrieval
+
+An audio query searches the acoustic collection first, and the repair text attached to the closest matches is pulled into the context. A semantic search over the text collection runs alongside it. Granite then generates the answer from that combined context under a strict prompt that enforces the diagnosis / action / safety structure and refuses to answer beyond what the knowledge base actually contains.
+
+### Demo mode
+
+Set `DEMO_MODE=true` to run the full stack without watsonx credentials; generation and embeddings return stubbed values so the app flow can be tested end to end.
 
 ---
 
@@ -99,44 +104,44 @@ During a query, if a user uploads a machine noise, the system queries the acoust
 
 ### Prerequisites
 
-- Node.js 18+
-- Python 3.11+
 - Docker & Docker Compose
-- IBM watsonx API key ([get one here](https://www.ibm.com/watsonx))
+- IBM watsonx API key ([ibm.com/watsonx](https://www.ibm.com/watsonx)) — or `DEMO_MODE=true`
+- For manual setup: Python 3.10+, Node.js 18+
 
-### 1. Clone & Configure
+### 1. Clone and configure
 
 ```bash
 git clone https://github.com/clicelee/ForgeMemory.git
 cd ForgeMemory
 cp .env.example .env
-# Fill in your API keys in .env
+# fill in your watsonx credentials
 ```
 
-### 2. Start with Docker (Recommended)
+### 2. Run with Docker (recommended)
 
 ```bash
 docker compose up --build
 ```
 
-App will be available at:
-- **Frontend**: http://localhost:3000
-- **Backend API**: http://localhost:8000
-- **API Docs**: http://localhost:8000/docs
+- Frontend: http://localhost:3000
+- Backend API: http://localhost:8000
+- API docs: http://localhost:8000/docs
 
-### 3. Manual Setup (Development)
+### 3. Manual setup (development)
+
+Start PostgreSQL and ChromaDB first (easiest via `docker compose up postgres chromadb`), then:
 
 ```bash
 # Backend
 cd backend
 python -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
+pip install -r requirements.txt -r ../ai/requirements.txt
+PYTHONPATH=.. uvicorn main:app --reload --port 8000
 
 # Frontend (new terminal)
 cd frontend
 npm install
-npm run dev
+VITE_API_URL=http://localhost:8000/api/v1 npm run dev
 ```
 
 ---
@@ -144,16 +149,28 @@ npm run dev
 ## Project Structure
 
 ```
-forgememory/
-├── frontend/          # React app
-├── backend/           # FastAPI server
-├── ai/                # AI pipeline modules
-├── docker-compose.yml
-├── .env.example
-└── README.md
+ForgeMemory/
+├── frontend/                # React + Vite app
+│   └── src/
+│       ├── pages/           # Home, Capture, Assistant, Knowledge
+│       ├── components/      # Navbar, VoiceRecorder, ...
+│       └── lib/             # API client and shared types
+├── backend/                 # FastAPI server
+│   └── app/
+│       ├── api/             # /ingest, /query, /knowledge, /health
+│       ├── services/        # AI service facade, file parsing
+│       ├── models/          # SQLAlchemy models, Pydantic schemas
+│       └── core/            # Settings, database session
+├── ai/                      # Model pipelines, usable standalone
+│   ├── pipelines/           # Ingest, RAG, STT
+│   ├── utils/               # watsonx client, vector store, audio features
+│   └── prompts/             # Prompt templates
+├── docker-compose.yml       # frontend + backend + PostgreSQL + ChromaDB
+└── .env.example
 ```
-
 
 ---
 
-> *"Michigan has the workers. Michigan has the machines. But when the worker leaves, the knowledge leaves too. ForgeMemory makes sure it doesn't."*
+## License
+
+MIT — see [LICENSE](LICENSE).
