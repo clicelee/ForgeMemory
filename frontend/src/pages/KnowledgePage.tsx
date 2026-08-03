@@ -1,18 +1,9 @@
 import { useState, useEffect } from 'react'
 import { Search, Database, Calendar, FileText, Mic, FileDigit, X, User, Tag } from 'lucide-react'
 import { getKnowledgeList } from '../lib/api'
+import type { Knowledge } from '../lib/types'
 import { clsx } from 'clsx'
 import ReactMarkdown from 'react-markdown'
-
-interface Knowledge {
-  id: number
-  title: string
-  content: string
-  category: string
-  source_type: string
-  source_name: string
-  created_at: string
-}
 
 const KnowledgePage = () => {
   const [knowledgeList, setKnowledgeList] = useState<Knowledge[]>([])
