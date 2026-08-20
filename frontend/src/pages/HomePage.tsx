@@ -51,14 +51,14 @@ const HomePage = () => {
                       <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-[#004a32] flex items-center justify-center">
                         <Mic className="w-4 h-4 md:w-5 md:h-5 text-white" />
                       </div>
-                      <span className="text-[10px] md:text-sm font-bold uppercase tracking-widest opacity-60">Acoustic Signature Analysis</span>
+                      <span className="text-[10px] md:text-sm font-bold uppercase tracking-widest opacity-60">Acoustic Incident Search</span>
                     </div>
                     <div className="h-12 md:h-16 flex items-end gap-1 px-1 md:px-2 mb-4">
                       {[40, 70, 45, 90, 65, 30, 80, 50, 60, 40, 85, 55, 30, 60, 75].map((h, i) => (
                         <div key={i} className="flex-1 bg-[#004a32] rounded-t-sm" style={{ height: `${h}%` }}></div>
                       ))}
                     </div>
-                    <p className="text-xs md:text-sm font-medium italic text-gray-600">"Grinding vibration detected. 87% match with past bearing failure."</p>
+                    <p className="text-xs md:text-sm font-medium italic text-gray-600">"Example match: a press operator recorded a similar grinding sound."</p>
                   </div>
                   
                   <div className="bg-[#004a32] text-white p-5 md:p-6 rounded-2xl shadow-lg transform md:translate-x-8">
@@ -67,7 +67,7 @@ const HomePage = () => {
                       <span className="text-[10px] md:text-xs font-bold uppercase tracking-widest text-[#d6c7b1]">IBM Granite Analysis</span>
                     </div>
                     <p className="text-xs md:text-sm leading-relaxed font-light">
-                      Fix identified: Inspect bolt 3 on housing. Source: Bob Kim (Retired 2025).
+                      In this example, the technician found a loose housing bolt. Which press and operating conditions does the current recording come from?
                     </p>
                   </div>
                 </div>
@@ -175,7 +175,7 @@ const HomePage = () => {
                 step: "3", 
                 title: "Instant Retrieval", 
                 icon: Search, 
-                desc: "New hires record a machine's sound to find the exact historical fix instantly via Multimodal RAG.",
+                desc: "New hires record a machine's sound to retrieve past incidents and compare the recorded symptoms and repairs.",
                 color: "bg-[#f1f3f1]",
                 iconColor: "text-[#004a32]"
               }
@@ -203,7 +203,7 @@ const HomePage = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-16 md:gap-y-24">
             {[
               { icon: FileText, title: "Structured Memory", desc: "IBM Granite extracts part numbers, symptoms, and procedures from messy unstructured transcripts." },
-              { icon: Activity, title: "Acoustic Matching", desc: "Match current machine noise to historical failure patterns with 87% acoustic confidence." },
+              { icon: Activity, title: "Acoustic Matching", desc: "Use a machine recording to find similar sounds in past maintenance records." },
               { icon: Users2, title: "Knowledge Anchoring", desc: "Keep 30 years of technician wisdom anchored to Michigan soil, even when workers move on." },
               { icon: ShieldAlert, title: "Safety Intelligence", desc: "Securely document near-misses and hazards via voice to build a permanent institutional safety record." },
               { icon: BrainCircuit, title: "watsonx Privacy", desc: "Built on IBM's enterprise AI backbone. Your proprietary factory data stays within your control." },

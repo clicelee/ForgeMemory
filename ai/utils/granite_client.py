@@ -1,4 +1,5 @@
-from ibm_watsonx_ai import APIClient, Credentials
+from functools import cached_property
+from ibm_watsonx_ai import Credentials
 from ibm_watsonx_ai.foundation_models import Model, Embeddings
 from ibm_watsonx_ai.metanames import GenTextParamsMetaNames as GenParams
 import logging
@@ -25,33 +26,22 @@ class GraniteClient:
             api_key=self.api_key or "missing"
         )
 
-        self.client = APIClient(self.credentials)
+    @cached_property
+    def model(self):
+        return Model(
+            model_id=self.model_id,
+            params={GenParams.MAX_NEW_TOKENS: 1024, GenParams.DECODING_METHOD: "greedy"},
+            credentials=self.credentials,
+            project_id=self.project_id,
+        )
 
-        # Generation and embedding models are only initialized outside DEMO_MODE
-        self.model = None
-        self.embeddings = None
-
-        if not self.demo_mode:
-            self.client.set.default_project(self.project_id)
-
-            generate_params = {
-                GenParams.MAX_NEW_TOKENS: 1024,
-                GenParams.TEMPERATURE: 0.7,
-                GenParams.DECODING_METHOD: "sample"
-            }
-
-            self.model = Model(
-                model_id=self.model_id,
-                params=generate_params,
-                credentials=self.credentials,
-                project_id=self.project_id
-            )
-
-            self.embeddings = Embeddings(
-                model_id=self.embedding_model_id,
-                credentials=self.credentials,
-                project_id=self.project_id
-            )
+    @cached_property
+    def embeddings(self):
+        return Embeddings(
+            model_id=self.embedding_model_id,
+            credentials=self.credentials,
+            project_id=self.project_id,
+        )
 
     @property
     def demo_mode(self) -> bool:

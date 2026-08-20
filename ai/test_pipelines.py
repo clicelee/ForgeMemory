@@ -1,40 +1,183 @@
-import unittest
-from ai.pipelines.ingest_pipeline import ingest_pipeline
-from ai.pipelines.rag_pipeline import rag_pipeline
-from ai.utils.text_chunker import text_chunker
-import os
 import asyncio
+import os
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from ai.pipelines.ingest_pipeline import ingest_pipeline
+from ai.pipelines.rag_pipeline import (AUDIO_UNREADABLE, GENERATION_UNAVAILABLE, INSUFFICIENT,
+                                       SEARCH_UNAVAILABLE, rag_pipeline)
+from ai.utils.granite_client import granite_client
+from ai.utils.text_chunker import TextChunker
+from ai.utils.vector_store import vector_store
+
 
 class TestAIPipeline(unittest.TestCase):
     def test_text_chunker(self):
         text = "This is a long text that should be split into multiple chunks for vector storage."
-        chunker = text_chunker
-        chunker.chunk_size = 20
-        chunker.chunk_overlap = 5
-        chunks = chunker.chunk_text(text)
-        self.assertTrue(len(chunks) > 1)
+        chunks = TextChunker(20, 5).chunk_text(text)
+        self.assertGreater(len(chunks), 1)
         self.assertIn("This is a long text", chunks[0])
 
+    @patch.dict(os.environ, DEMO_MODE="true")
     def test_ingest_and_rag_mock(self):
-        # Set DEMO_MODE to True for testing without API keys
-        os.environ["DEMO_MODE"] = "true"
-        
-        async def run_test():
-            # Test Ingest
-            ingest_result = await ingest_pipeline.run(
-                title="Test Knowledge",
-                content="IBM Granite is a powerful LLM.",
-                source_type="text",
-                source_name="test"
-            )
-            self.assertEqual(ingest_result["status"], "ingested")
+        result = asyncio.run(ingest_pipeline.run(
+            "Press incident (Machine ID: SP-200)", "Grinding was recorded under load.",
+            "Maintenance", "text", "shift-notes"
+        ))
+        self.assertEqual(result["status"], "ingested")
+        result = asyncio.run(rag_pipeline.run("Machine ID: SP-200. Which incidents involved grinding?"))
+        self.assertEqual(result["answer"], "This is a mock response in DEMO_MODE.")
+        self.assertTrue(any("Same equipment" in s and "Grinding was recorded" in s for s in result["context"]))
+        self.assertFalse(result["audio_match"])
 
-            # Test RAG
-            rag_result = await rag_pipeline.run("What is IBM Granite?")
-            self.assertIn("answer", rag_result)
-            self.assertTrue(len(rag_result["context"]) >= 0)
+    @patch.dict(os.environ, DEMO_MODE="true")
+    def test_acoustic_capture_and_other_equipment(self):
+        root = Path(__file__).resolve().parents[1]
+        backend = root / "backend" if (root / "backend").is_dir() else root
+        recording = str(backend / "static/audio/loose_bolt_knocking.wav")
+        result = asyncio.run(ingest_pipeline.run(
+            "Press noise (Machine ID: AC-12)", "The operator recorded knocking under load.",
+            "Maintenance", "voice", "press.wav", audio_path=recording
+        ))
+        self.assertTrue(result["audio_ingested"])
+        with patch.object(granite_client, "generate", return_value="fixture answer") as generate:
+            same = asyncio.run(rag_pipeline.run("Machine ID: AC-12. Can I open the housing?", recording))
+            self.assertTrue(same["audio_match"])
+            prompt = generate.call_args.args[0]
+            for phrase in ("Possible Causes", "approved SOPs take precedence", "qualified personnel",
+                           "Acoustic Similarity", "operator recorded knocking"):
+                self.assertIn(phrase, prompt)
+            generate.reset_mock()
+            other = asyncio.run(rag_pipeline.run("Machine ID: AC-123. Is it safe to open?", recording))
+            self.assertEqual(other["answer"], INSUFFICIENT)
+            self.assertTrue(any("Other equipment — reference only" in s for s in other["context"]))
+            generate.assert_not_called()
 
-        asyncio.run(run_test())
+    def test_audio_only_search_never_generates_a_cause_or_uses_generic_text(self):
+        hit = {"ids": [["record"]], "metadatas": [[{"text_content": "Previously recorded knocking."}]]}
+        with (patch("ai.pipelines.rag_pipeline.audio_processor.extract_features", return_value=[1]),
+              patch.object(vector_store, "query_audio", return_value=hit) as search,
+              patch.object(vector_store, "query") as text_search,
+              patch.object(granite_client, "generate") as generate):
+            for question in ("", "Find similar past incidents for this recording."):
+                result = asyncio.run(rag_pipeline.run(question, "recording.wav"))
+                self.assertTrue(result["audio_match"])
+                self.assertIn("machine ID", result["answer"])
+                self.assertIn("Previously recorded knocking.", result["context"][0])
+            search.return_value = {}
+            result = asyncio.run(rag_pipeline.run("", "recording.wav"))
+            self.assertEqual(result["answer"], INSUFFICIENT)
+            text_search.assert_not_called()
+            search.return_value = hit
+            text_search.return_value = {}
+            result = asyncio.run(rag_pipeline.run("What caused this knocking?", "recording.wav"))
+            self.assertTrue(result["audio_match"])
+            self.assertIn("machine ID", result["answer"])
+            generate.assert_not_called()
+
+    def test_silent_audio_has_no_fingerprint(self):
+        import tempfile
+        import wave
+        from ai.utils.audio_processor import audio_processor
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "silence.wav"
+            with wave.open(str(path), "wb") as out:
+                out.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+                out.writeframes(bytes(32000))
+            self.assertIsNone(audio_processor.extract_features(str(path)))
+
+    def test_mixed_equipment_only_matching_record_reaches_generator(self):
+        matching = "The press operator reported knocking during startup."
+        other = "The second press had its coupling replaced."
+        # Legacy records without indexed IDs come back together in the broad search.
+        hits = {
+            "ids": [["press-b-record", "press-a-record"]],
+            "documents": [[other, matching]],
+            "metadatas": [[{"title": "Machine ID: Press-B"}, {"title": "Machine ID: Press-A"}]],
+        }
+        with (patch.object(vector_store, "query", side_effect=lambda *a, where, **kw: {} if where else hits),
+              patch.object(granite_client, "generate", return_value="fixture answer") as generate):
+            response = asyncio.run(rag_pipeline.run("Machine ID: Press-A. Any knocking incidents?"))
+
+        generate.assert_called_once()
+        prompt = generate.call_args.args[0]
+        self.assertIn(matching, prompt)
+        self.assertIn("press-a-record", prompt)
+        self.assertNotIn(other, prompt)
+        self.assertNotIn("press-b-record", prompt)
+        primary, reference = response["context"]
+        self.assertIn("Same equipment", primary)
+        self.assertIn(matching, primary)
+        self.assertIn("Other equipment — reference only", reference)
+        self.assertIn(other, reference)
+
+    def test_equipment_lookup_returns_evidence_without_generating(self):
+        hit = {"ids": [["r1"]], "documents": [["Machine ID: SP-200. Grinding reported."]]}
+        with (patch.object(vector_store, "query", return_value=hit),
+              patch.object(granite_client, "generate") as generate):
+            for question in ("Machine ID: SP-200", "Machine ID: SP-200. Similar past incidents?"):
+                result = asyncio.run(rag_pipeline.run(question))
+                self.assertIn("Describe the current symptom", result["answer"])
+                self.assertIn("Record r1", result["context"][0])
+            generate.assert_not_called()
+
+    def test_search_outage_and_unreadable_audio_have_distinct_responses(self):
+        with (patch.object(vector_store, "query", side_effect=RuntimeError("offline")),
+              patch("ai.pipelines.rag_pipeline.audio_processor.extract_features", return_value=None),
+              patch.object(granite_client, "generate") as generate):
+            self.assertEqual(asyncio.run(rag_pipeline.run("Knocking"))["answer"], SEARCH_UNAVAILABLE)
+            self.assertEqual(asyncio.run(rag_pipeline.run("", "bad.wav"))["answer"], AUDIO_UNREADABLE)
+            generate.assert_not_called()
+
+    def test_generation_failure_preserves_retrieved_record(self):
+        hit = {"ids": [["r1"]], "documents": [["Grinding under load."]]}
+        with (patch.object(vector_store, "query", return_value=hit),
+              patch.object(granite_client, "generate", side_effect=[RuntimeError("offline"), " "])):
+            for _ in range(2):
+                result = asyncio.run(rag_pipeline.run("What about grinding?"))
+                self.assertEqual(result["answer"], GENERATION_UNAVAILABLE)
+                self.assertIn("Record r1", result["context"][0])
+
+    def test_failed_voice_capture_leaves_no_searchable_record(self):
+        with (patch("ai.pipelines.ingest_pipeline.audio_processor.extract_features", return_value=[1.0]),
+              patch.object(vector_store, "add_documents", side_effect=RuntimeError("embedding failed")),
+              patch.object(vector_store, "add_audio_features") as store_audio):
+            with self.assertRaises(RuntimeError):
+                asyncio.run(ingest_pipeline.run("press", "knocking", "Test", "voice", "test", "a.wav"))
+            store_audio.assert_not_called()
+
+        with (patch("ai.pipelines.ingest_pipeline.audio_processor.extract_features", return_value=[1.0]),
+              patch.object(vector_store, "add_audio_features", side_effect=RuntimeError("write failed"))):
+            with self.assertRaises(RuntimeError):
+                asyncio.run(ingest_pipeline.run("Rollback fixture", "knocking", "Test", "voice", "test", "a.wav"))
+            self.assertEqual(vector_store.collection.get(where={"title": "Rollback fixture"})["ids"], [])
+
+    def test_missing_or_invalid_evidence(self):
+        cases = [{"ids": [["x"]], "documents": [["Grinding"]], "distances": [[float("nan")]]}, {}, {"ids": [[]]}, {"ids": [["x", "y"]], "documents": [[None, " "]],
+                                      "metadatas": [[None, {"title": "Press repair"}]]}]
+        with patch.object(granite_client, "generate") as generate:
+            for result in cases:
+                with self.subTest(result=result), patch.object(vector_store, "query", return_value=result):
+                    response = asyncio.run(rag_pipeline.run("Grinding sound"))
+                    self.assertEqual(response["answer"], INSUFFICIENT)
+                    self.assertEqual(response["context"], [])
+            generate.assert_not_called()
+
+    def test_legacy_text_when_audio_retrieval_fails(self):
+        result = {"ids": [["legacy"]], "documents": [["Machine ID: SP-200. Grinding on downstroke."]]}
+        with (patch("ai.pipelines.rag_pipeline.audio_processor.extract_features", return_value=[0]),
+              patch.object(vector_store, "query_audio", side_effect=RuntimeError("unavailable")),
+              patch.object(vector_store, "query", side_effect=lambda *a, where, **kw: {} if where else result),
+              patch.object(granite_client, "generate", return_value="fixture answer")):
+            for question, status in [("Grinding", "Equipment match unverified"),
+                                     ("Machine ID: SP-200. Grinding under load.", "Same equipment")]:
+                response = asyncio.run(rag_pipeline.run(question, "recording.wav"))
+                self.assertIn(status, response["context"][0])
+                self.assertEqual(response["answer"], "fixture answer")
+                self.assertFalse(response["audio_match"])
+
 
 if __name__ == "__main__":
     unittest.main()

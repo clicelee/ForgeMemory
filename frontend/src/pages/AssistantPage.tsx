@@ -13,7 +13,7 @@ interface Message {
 
 const AssistantPage = () => {
   const [messages, setMessages] = useState<Message[]>([
-    { role: 'assistant', text: 'Hello! I am your technical assistant. Ask me anything about your stored knowledge.' }
+    { role: 'assistant', text: 'ForgeMemory retrieves similar maintenance experiences to support engineering decisions. Acoustic similarity does not confirm a fault. Always follow approved maintenance and safety procedures.' }
   ])
   const [input, setInput] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -30,7 +30,7 @@ const AssistantPage = () => {
   }, [messages])
 
   const handleSend = async (textOverride?: string) => {
-    const textToSend = textOverride || input
+    const textToSend = (textOverride || input).trim()
     if (!textToSend.trim() && !pendingAudio) return
     if (isLoading) return
 
@@ -44,8 +44,7 @@ const AssistantPage = () => {
       let response
       if (pendingAudio) {
         // Use multimodal query if audio is attached
-        const queryText = textToSend || "What does this sound indicate?"
-        response = await queryMultimodal(queryText, pendingAudio.blob)
+        response = await queryMultimodal(textToSend, pendingAudio.blob)
       } else {
         // Use standard text query
         response = await queryKnowledge(textToSend)
@@ -86,7 +85,7 @@ const AssistantPage = () => {
 
   return (
     <div className="max-w-4xl mx-auto flex flex-col h-[calc(100vh-12rem)]">
-      <h2 className="text-3xl font-bold mb-6 text-gray-900">Troubleshooting Assistant</h2>
+      <h2 className="text-3xl font-bold mb-6 text-gray-900">AI Maintenance Assistant</h2>
       
       <div 
         ref={scrollRef}
@@ -107,9 +106,14 @@ const AssistantPage = () => {
                 <ReactMarkdown>{msg.text}</ReactMarkdown>
               </div>
               {msg.context && msg.context.length > 0 && (
-                <div className="mt-2 text-[10px] text-gray-400 font-bold uppercase tracking-wider">
-                  Sources: {msg.context.length} relevant context chunks
-                </div>
+                <details className="mt-2 text-xs text-gray-600">
+                  <summary className="cursor-pointer">Retrieved excerpts ({msg.context.length})</summary>
+                  <ul className="mt-2 space-y-2">
+                    {msg.context.map((excerpt, index) => (
+                      <li key={index} className="whitespace-pre-wrap break-words">{excerpt}</li>
+                    ))}
+                  </ul>
+                </details>
               )}
             </div>
           </div>
@@ -211,13 +215,13 @@ const AssistantPage = () => {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Describe the issue or ask a question..."
+            placeholder="Describe the issue. Include Machine ID: SP-200, for example."
             className="flex-1 bg-white py-3 px-2 text-gray-900 placeholder:text-gray-400 outline-none text-sm font-medium"
           />
           
           <button 
             type="submit"
-            disabled={!input.trim() || isLoading}
+            disabled={(!input.trim() && !pendingAudio) || isLoading}
             className="w-10 h-10 bg-primary-600 hover:bg-primary-700 disabled:bg-gray-300 text-white rounded-xl flex items-center justify-center transition-all shadow-sm active:scale-95"
           >
             <Send className="w-5 h-5" />

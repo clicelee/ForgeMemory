@@ -23,6 +23,9 @@ class AudioProcessor:
             # 1. Load audio
             y, sr = librosa.load(audio_path, sr=self.sr)
 
+            if not y.size or not np.isfinite(y).all() or not np.any(y):
+                return None
+
             # 2. Extract features
             # MFCC: Mel-frequency cepstral coefficients
             mfcc = librosa.feature.mfcc(y=y, sr=sr, n_mfcc=13)

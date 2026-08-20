@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, UploadFile, File, Form
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models import db_models, schemas
@@ -27,21 +27,22 @@ async def _run_query(db: Session, question: str, audio_path: Optional[str] = Non
 
 @router.post("/query", response_model=schemas.QueryResponse)
 async def query_knowledge(request: schemas.QueryRequest, db: Session = Depends(get_db)):
+    if not request.question.strip():
+        raise HTTPException(status_code=422, detail="Provide a maintenance question.")
     try:
         return await _run_query(db, request.question)
     except Exception as e:
         logger.error(f"Error in query_knowledge: {str(e)}")
-        return schemas.QueryResponse(
-            answer=f"I encountered an error while processing your request: {str(e)}. Please check if you have ingested any knowledge first or verify your API keys.",
-            context=[]
-        )
+        raise HTTPException(status_code=503, detail="Maintenance query unavailable. Please retry.") from e
 
 @router.post("/query/multimodal", response_model=schemas.QueryResponse)
 async def query_multimodal(
-    question: str = Form(...),
+    question: str = Form(""),
     file: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db)
 ):
+    if not file and not question.strip():
+        raise HTTPException(status_code=422, detail="Provide a question or an audio file.")
     tmp_path = None
     if file:
         suffix = os.path.splitext(file.filename)[1] or ".wav"

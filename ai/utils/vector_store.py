@@ -61,17 +61,19 @@ class VectorStore:
             ids=ids
         )
 
-    def query(self, query_text: str, n_results: int = 5) -> Dict[str, Any]:
+    def query(self, query_text: str, n_results: int = 5, where=None) -> Dict[str, Any]:
         query_embedding = granite_client.embed([query_text])[0]
         return self.collection.query(
             query_embeddings=[query_embedding],
-            n_results=n_results
+            n_results=n_results,
+            where=where
         )
 
-    def query_audio(self, query_features: np.ndarray, n_results: int = 5) -> Dict[str, Any]:
+    def query_audio(self, query_features: np.ndarray, n_results: int = 5, where=None) -> Dict[str, Any]:
         return self.audio_collection.query(
             query_embeddings=[query_features.tolist()],
-            n_results=n_results
+            n_results=n_results,
+            where=where
         )
 
 vector_store = VectorStore()
