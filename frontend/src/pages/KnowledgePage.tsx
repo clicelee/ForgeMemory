@@ -205,7 +205,7 @@ const KnowledgePage = () => {
                   </div>
                 </div>
 
-                {selectedItem.source_name && selectedItem.source_name.endsWith('.wav') && (
+                {selectedItem.source_name && (selectedItem.source_type === 'voice' || selectedItem.source_name.endsWith('.wav')) && (
                   <div className="mb-6 p-4 bg-gray-50 rounded-xl border border-gray-200">
                     <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Attached Audio</p>
                     <audio 

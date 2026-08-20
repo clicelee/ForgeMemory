@@ -71,6 +71,7 @@ async def ingest_knowledge(
             raise HTTPException(status_code=400, detail="Either content or file must be provided")
 
         final_content = content
+        audio_path = None
         source_name = "manual_input"
         source_type = "text"
 
@@ -79,12 +80,17 @@ async def ingest_knowledge(
                 if _is_audio_upload(file):
                     # Keep a copy under static/audio so the recording can be played back later
                     source_name = await _save_audio(file)
+                    audio_path = os.path.join(AUDIO_DIR, source_name)
                     source_type = "voice"
                     file.file.seek(0)  # parse_file reads the stream again for transcription
                 else:
                     source_name = file.filename
                     source_type = "file"
-                final_content = await file_service.parse_file(file)
+                attachment_content = await file_service.parse_file(file)
+                if content and content.strip() and attachment_content:
+                    final_content = f"{content}\n\nAttachment ({source_name}):\n{attachment_content}"
+                else:
+                    final_content = attachment_content or content or ""
             except HTTPException:
                 raise
             except Exception as fe:
@@ -97,11 +103,12 @@ async def ingest_knowledge(
                 content=final_content,
                 category=category,
                 source_type=source_type,
-                source_name=source_name
+                source_name=source_name,
+                audio_path=audio_path
             )
         except Exception as ae:
             logger.error(f"AI Service error: {str(ae)}")
-            raise HTTPException(status_code=500, detail=f"AI processing failed: {str(ae)}. Check your API keys and connection.")
+            raise HTTPException(status_code=500, detail="Knowledge indexing failed. Please retry.")
 
         knowledge = _persist_knowledge(
             db,
@@ -155,7 +162,7 @@ async def ingest_voice(
             )
         except Exception as ae:
             logger.error(f"AI Service error (voice): {str(ae)}")
-            raise HTTPException(status_code=500, detail=f"AI processing failed for voice: {str(ae)}")
+            raise HTTPException(status_code=500, detail="Voice record indexing failed. Please retry.")
 
         knowledge = _persist_knowledge(
             db,

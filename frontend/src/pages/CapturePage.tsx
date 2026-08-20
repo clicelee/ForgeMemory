@@ -4,9 +4,18 @@ import VoiceRecorder from '../components/VoiceRecorder'
 import { ingestText, ingestFile, ingestVoice } from '../lib/api'
 import { clsx } from 'clsx'
 
+const findingFields = [
+  'Machine ID',
+  'Symptoms and operating conditions',
+  'Possible cause',
+  'Verification result and evidence',
+  'Action taken and outcome',
+] as const
+
 const CapturePage = () => {
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
+  const [findings, setFindings] = useState<Partial<Record<typeof findingFields[number], string>>>({})
   const [category, setCategory] = useState('Maintenance')
   
   // Attachments can be a file or a voice blob. We only allow one attachment at a time for simplicity.
@@ -64,26 +73,35 @@ const CapturePage = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!title) return alert('Please enter a title')
-    if (!content && !attachedFile && !attachedVoice) return alert('Please provide text content or an attachment')
+    const findingLines = findingFields.flatMap(label => {
+      const value = findings[label]?.trim()
+      if (value) return [`${label}: ${value}`]
+      if (label === 'Verification result and evidence') return [`${label}: Unconfirmed`]
+      return []
+    })
+    const hasFindings = Object.values(findings).some(value => value?.trim())
+    const notes = hasFindings ? [content.trim(), findingLines.join('\n')].filter(Boolean).join('\n\n') : content
+    if (!notes.trim() && !attachedFile && !attachedVoice) return alert('Please provide text content or an attachment')
     
     setStatus('uploading')
     setErrorMessage('')
     try {
       if (attachedVoice) {
-        await ingestVoice(title, attachedVoice, category, content)
+        await ingestVoice(title, attachedVoice, category, notes)
       } else if (attachedFile) {
         // If the user uploads an audio file (e.g. .wav, .mp3), we send it to ingestVoice for audio processing
         if (attachedFile.type.startsWith('audio/') || attachedFile.name.endsWith('.wav') || attachedFile.name.endsWith('.mp3')) {
-          await ingestVoice(title, attachedFile, category, content)
+          await ingestVoice(title, attachedFile, category, notes)
         } else {
-          await ingestFile(title, attachedFile, category, content)
+          await ingestFile(title, attachedFile, category, notes)
         }
       } else {
-        await ingestText(title, content, category)
+        await ingestText(title, notes, category)
       }
       setStatus('success')
       setTitle('')
       setContent('')
+      setFindings({})
       clearAttachment()
       setTimeout(() => setStatus('idle'), 3000)
     } catch (err: any) {
@@ -135,6 +153,24 @@ const CapturePage = () => {
               className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all resize-none text-gray-900 bg-white"
             />
           </div>
+
+          <details className="mb-6">
+            <summary className="cursor-pointer text-sm font-bold text-gray-700">Field verification (optional)</summary>
+            <div className="mt-3 space-y-3">
+              {findingFields.map(label => (
+                <label key={label} className="block text-sm font-medium text-gray-700">
+                  {label}
+                  <input
+                    type="text"
+                    value={findings[label] || ''}
+                    placeholder={label === 'Verification result and evidence' ? 'Unconfirmed' : undefined}
+                    onChange={e => setFindings({ ...findings, [label]: e.target.value })}
+                    className="mt-1 w-full px-4 py-2 rounded-lg border border-gray-300 text-gray-900"
+                  />
+                </label>
+              ))}
+            </div>
+          </details>
 
           <div className="mb-8">
             <label className="block text-sm font-bold text-gray-700 mb-2">Attachment (Sound or File)</label>

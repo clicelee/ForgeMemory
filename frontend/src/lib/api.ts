@@ -32,7 +32,7 @@ export const ingestFile = async (title: string, file: File, category: string = '
 
 export const ingestVoice = async (title: string, file: Blob, category: string = 'General', content?: string): Promise<IngestResponse> => {
   const formData = buildIngestForm(title, category, content)
-  formData.append('file', file, 'recording.wav')
+  formData.append('file', file, file instanceof File ? file.name : 'recording.wav')
   const response = await api.post<IngestResponse>('/ingest/voice', formData)
   return response.data
 }
@@ -46,7 +46,7 @@ export const queryMultimodal = async (question: string, audioBlob?: Blob): Promi
   const formData = new FormData()
   formData.append('question', question)
   if (audioBlob) {
-    formData.append('file', audioBlob, 'query_audio.wav')
+    formData.append('file', audioBlob, audioBlob instanceof File ? audioBlob.name : 'query_audio.wav')
   }
   const response = await api.post<QueryResponse>('/query/multimodal', formData)
   return response.data

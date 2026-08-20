@@ -13,6 +13,7 @@ export default defineConfig({
   server: {
     port: 3000,
     proxy: {
+      '/static/audio/': 'http://backend:8000',
       '/api': {
         target: 'http://backend:8000',
         changeOrigin: true,
