@@ -118,7 +118,7 @@ Machine noise is treated as a signal, not as speech. librosa extracts 13 Mel-fre
 
 ### Ingestion pipeline
 
-Voice notes are transcribed by a local Whisper model — only text leaves the server, for embedding. Transcripts and documents are chunked (512 characters with 64 overlap), embedded with Granite, and stored in the text collection. When a machine recording accompanies an entry, its acoustic signature is stored with the full fix description attached as metadata.
+Voice notes are transcribed by a local Whisper model — only text leaves the server, for embedding. Transcripts and documents are chunked (up to 512 characters with 64 overlap, ending between words so that an equipment ID is not cut short), embedded with Granite, and stored in the text collection. When a machine recording accompanies an entry, its acoustic signature is stored with the full fix description attached as metadata.
 
 ### Cross-modal retrieval
 
@@ -144,7 +144,7 @@ docker compose run --rm --no-deps \
   -e DATABASE_URL=sqlite:// backend python -m unittest -v ai.test_pipelines test_ingest
 ```
 
-The recorded local checks included 14 passing regressions, a production frontend build, and a browser check from upload through playback and source display. After a Chroma backup, restore and container replacement, seven library entries retained their text and audio hashes. In a separate test with up to four concurrent queries, all 12 pump and valve requests returned a source for the requested equipment. These checks are repeatable locally. The repository has no push or pull-request test workflow.
+The suite now has 17 tests, including equipment IDs at chunk boundaries. The earlier recorded local checks included 14 passing regressions, a production frontend build, and a browser check from upload through playback and source display. After a Chroma backup, restore and container replacement, seven library entries retained their text and audio hashes. In a separate test with up to four concurrent queries, all 12 pump and valve requests returned a source for the requested equipment. These checks are repeatable locally. The repository has no push or pull-request test workflow.
 
 | API under `/api/v1` | Request and result |
 |---|---|
