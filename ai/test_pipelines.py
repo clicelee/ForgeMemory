@@ -7,6 +7,7 @@ from unittest.mock import patch
 from ai.pipelines.ingest_pipeline import ingest_pipeline
 from ai.pipelines.rag_pipeline import (AUDIO_UNREADABLE, GENERATION_UNAVAILABLE, INSUFFICIENT,
                                        SEARCH_UNAVAILABLE, rag_pipeline)
+from ai.utils.equipment import equipment_ids
 from ai.utils.granite_client import granite_client
 from ai.utils.text_chunker import TextChunker
 from ai.utils.vector_store import vector_store
@@ -18,6 +19,36 @@ class TestAIPipeline(unittest.TestCase):
         chunks = TextChunker(20, 5).chunk_text(text)
         self.assertGreater(len(chunks), 1)
         self.assertIn("This is a long text", chunks[0])
+
+    def test_chunks_cover_the_text_without_a_redundant_tail(self):
+        self.assertEqual(len(TextChunker(512, 64).chunk_text("note " * 100)), 1)
+        self.assertEqual(TextChunker(512, 64).chunk_text(""), [])
+        for text in ("word " * 400, "x" * 1500, "마찰음 " * 400):
+            chunks = TextChunker(512, 64).chunk_text(text)
+            self.assertTrue(all(0 < len(chunk) <= 512 for chunk in chunks))
+            self.assertEqual(chunks[0] + "".join(chunk[64:] for chunk in chunks[1:]), text)
+        with self.assertRaises(ValueError):
+            TextChunker(64, 64)
+
+    def test_chunk_boundary_never_names_another_machine(self):
+        # The 512-character limit falls inside "SP-200", right after "SP-20".
+        prefix = "Machine ID: SP-20"
+        text = "x" * (511 - len(prefix)) + " " + prefix + "0 knocking. " + "y" * 600
+        for chunk in TextChunker(512, 64).chunk_text(text):
+            self.assertLessEqual(equipment_ids(chunk), {"sp-200"})
+
+    def test_indexed_equipment_id_overrides_an_id_cut_short_in_the_excerpt(self):
+        hit = {"ids": [["r1"]], "documents": [["Knocking under load. Machine ID: SP-20"]],
+               "metadatas": [[{"equipment_id": "sp-200"}]]}
+        with (patch.object(vector_store, "query", return_value=hit),
+              patch.object(granite_client, "generate", return_value="fixture answer") as generate):
+            owner = asyncio.run(rag_pipeline.run("Machine ID: SP-200. Why is it knocking?"))
+            self.assertIn("Same equipment", owner["context"][0])
+            generate.assert_called_once()
+            generate.reset_mock()
+            other = asyncio.run(rag_pipeline.run("Machine ID: SP-20. Why is it knocking?"))
+            self.assertIn("Other equipment", other["context"][0])
+            generate.assert_not_called()
 
     @patch.dict(os.environ, DEMO_MODE="true")
     def test_ingest_and_rag_mock(self):

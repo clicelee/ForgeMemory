@@ -41,10 +41,10 @@ def is_placeholder(content: str) -> bool:
 
 
 def record_equipment(meta: dict, content: str) -> set[str]:
-    assets = equipment_ids(f"{meta.get('title', '')}\n{content}")
+    # The indexed ID was read from the whole record. An excerpt may cut an ID short.
     if isinstance(meta.get("equipment_id"), str):
-        assets.add(meta["equipment_id"].casefold())
-    return assets
+        return {meta["equipment_id"].casefold()}
+    return equipment_ids(f"{meta.get('title', '')}\n{content}")
 
 
 def match_status(assets: set[str], requested: set[str]) -> str:
