@@ -1,16 +1,23 @@
 import asyncio
 import os
+import tempfile
 import unittest
+import wave
 from pathlib import Path
 from unittest.mock import patch
+
+import numpy as np
+import soundfile as sf
 
 from ai.pipelines.ingest_pipeline import ingest_pipeline
 from ai.pipelines.rag_pipeline import (AUDIO_UNREADABLE, GENERATION_UNAVAILABLE, INSUFFICIENT,
                                        SEARCH_UNAVAILABLE, rag_pipeline)
+from ai.reindex_audio import reindex
+from ai.utils.audio_processor import audio_processor
 from ai.utils.equipment import equipment_ids
 from ai.utils.granite_client import granite_client
 from ai.utils.text_chunker import TextChunker
-from ai.utils.vector_store import vector_store
+from ai.utils.vector_store import LEGACY_AUDIO_COLLECTION, vector_store
 
 
 class TestAIPipeline(unittest.TestCase):
@@ -108,16 +115,54 @@ class TestAIPipeline(unittest.TestCase):
             generate.assert_not_called()
 
     def test_silent_audio_has_no_fingerprint(self):
-        import tempfile
-        import wave
-        from ai.utils.audio_processor import audio_processor
-
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "silence.wav"
             with wave.open(str(path), "wb") as out:
                 out.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
                 out.writeframes(bytes(32000))
             self.assertIsNone(audio_processor.extract_features(str(path)))
+
+    def test_signature_ignores_volume_and_silence_and_separates_rhythm(self):
+        rate = 16000
+        time = np.arange(rate * 4) / rate
+        rng = np.random.default_rng(0)
+        steady = 0.1 * rng.standard_normal(time.size)
+        impacts = steady * np.where(time % 0.5 < 0.05, 1.0, 0.05)
+        signals = {
+            "steady": steady,
+            "steady_other": 0.1 * rng.standard_normal(time.size),
+            "impacts": impacts,
+            "impacts_quiet": impacts * 0.5,
+            "impacts_late": np.concatenate([np.zeros(rate // 2), impacts]),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            vectors = {}
+            for name, signal in signals.items():
+                path = Path(directory) / f"{name}.wav"
+                sf.write(path, signal, rate, subtype="FLOAT")
+                vectors[name] = audio_processor.extract_features(str(path))
+
+        np.testing.assert_allclose(vectors["impacts_quiet"], vectors["impacts"], rtol=1e-3)
+        np.testing.assert_allclose(vectors["impacts_late"], vectors["impacts"], rtol=0.15)
+        self.assertGreater(vectors["impacts"].min(), 1.5 * vectors["steady_other"].max())
+
+    @patch.dict(os.environ, DEMO_MODE="true")
+    def test_reindex_restores_earlier_recordings_once(self):
+        legacy = vector_store.client.get_or_create_collection(LEGACY_AUDIO_COLLECTION)
+        self.addCleanup(vector_store.client.delete_collection, LEGACY_AUDIO_COLLECTION)
+        metadata = {"title": "Earlier capture", "text_content": "Knocking under load.", "source_name": "old.wav"}
+        legacy.add(ids=["audio_old", "audio_lost"], embeddings=[[1.0] * 15] * 2,
+                   metadatas=[metadata, {**metadata, "source_name": "lost.wav"}])
+        self.addCleanup(lambda: vector_store.audio_collection.delete(ids=["audio_old"]))
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "old.wav"
+            sf.write(path, 0.1 * np.random.default_rng(1).standard_normal(32000), 16000)
+            self.assertEqual(reindex(Path(directory)), (1, ["lost.wav"]))
+            self.assertEqual(reindex(Path(directory)), (0, ["lost.wav"]))
+            result = asyncio.run(rag_pipeline.run("", str(path)))
+        self.assertIn("Record audio_old", result["context"][0])
+        self.assertEqual(legacy.count(), 2)
 
     def test_mixed_equipment_only_matching_record_reaches_generator(self):
         matching = "The press operator reported knocking during startup."

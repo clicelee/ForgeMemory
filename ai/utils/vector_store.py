@@ -7,6 +7,12 @@ from ai.utils.granite_client import granite_client
 
 logger = logging.getLogger(__name__)
 
+TEXT_COLLECTION = "forgememory_collection"
+# Signatures from different extractors are not comparable, so each version has its own collection.
+AUDIO_COLLECTION = "forgememory_audio_collection_v2"
+LEGACY_AUDIO_COLLECTION = "forgememory_audio_collection"
+
+
 class VectorStore:
     def __init__(self):
         self.host = os.getenv("CHROMA_HOST")
@@ -22,24 +28,34 @@ class VectorStore:
             logger.info(f"Using local PersistentClient at {self.persist_dir}")
             self.client = chromadb.PersistentClient(path=self.persist_dir)
 
-        self.collection_name = "forgememory_collection"
-        self.audio_collection_name = "forgememory_audio_collection"
-
         try:
             self.refresh_collections()
+            pending = len(self.pending_audio_ids())
+            if pending:
+                logger.warning("%d recordings are missing from acoustic search. Run: python -m ai.reindex_audio", pending)
         except Exception as e:
             logger.error(f"Failed to initialize ChromaDB collections: {e}")
             raise
 
     def refresh_collections(self):
-        self.collection = self.client.get_or_create_collection(
-            name=self.collection_name,
-            metadata={"hnsw:space": "cosine"}
-        )
-        self.audio_collection = self.client.get_or_create_collection(
-            name=self.audio_collection_name,
-            metadata={"hnsw:space": "cosine"}
-        )
+        self.collection = self._cosine_collection(TEXT_COLLECTION)
+        self.audio_collection = self._cosine_collection(AUDIO_COLLECTION)
+
+    def _cosine_collection(self, name: str):
+        return self.client.get_or_create_collection(name=name, metadata={"hnsw:space": "cosine"})
+
+    def legacy_audio_collection(self):
+        """Recordings indexed with the previous signature, or None on a new installation."""
+        names = {getattr(c, "name", c) for c in self.client.list_collections()}
+        return self.client.get_collection(LEGACY_AUDIO_COLLECTION) if LEGACY_AUDIO_COLLECTION in names else None
+
+    def pending_audio_ids(self) -> List[str]:
+        """IDs of earlier recordings that still need the current signature."""
+        legacy = self.legacy_audio_collection()
+        if legacy is None:
+            return []
+        indexed = set(self.audio_collection.get(include=[])["ids"])
+        return [i for i in legacy.get(include=[])["ids"] if i not in indexed]
 
     def add_documents(self, texts: List[str], metadatas: List[Dict[str, Any]], ids: List[str]):
         self.refresh_collections()  # collections may have been dropped by a reset
