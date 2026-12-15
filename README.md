@@ -4,7 +4,7 @@
 
 ForgeMemory is an industrial AI decision-support platform. It uses machine sounds to help newer engineers find experienced technicians’ maintenance records while troubleshooting. Engineers make the final maintenance decision. It records what veteran technicians know — voice notes, repair stories, and the machine sounds themselves — and turns it into a structured, searchable knowledge base that outlives any single employee.
 
-Built at Hack Michigan 2026 on IBM watsonx.
+Built at Hack Michigan 2026 on IBM watsonx. The hackathon challenged teams to solve problems facing Michigan communities. Our team focused on Michigan manufacturers and the repair knowledge that can leave the shop floor when experienced technicians retire.
 
 ---
 
@@ -34,13 +34,45 @@ Floor workers can save a repair note and a machine recording together. An engine
 
 ---
 
+## Product demo
+
+**00:48 · ForgeMemory home screen**
+
+![ForgeMemory home screen](documentation/demo/home.gif)
+
+**01:01 · Record machine sound for a maintenance entry**
+
+![Record machine sound for a maintenance entry](documentation/demo/machine-recording.gif)
+
+**01:05 · Save a maintenance entry**
+
+![Save a maintenance entry](documentation/demo/save-entry.gif)
+
+**01:35 · Open a saved record and its audio player**
+
+![Open a saved record and its audio player](documentation/demo/library.gif)
+
+**01:59 · Record a voice message on a phone**
+
+![Record a voice message on a phone](documentation/demo/mobile-voice.gif)
+
+**02:09 · View the question and assistant response on mobile**
+
+![View the question and assistant response on mobile](documentation/demo/assistant.gif)
+
 ## Architecture
 
-<img width="839" height="448" alt="Screenshot 2026-05-16 at 9 20 45 PM" src="https://github.com/user-attachments/assets/161ec78d-94d6-4bd8-be45-6a2e75a69f55" />
+![Docker Compose services, backend storage and the external watsonx.ai connection](documentation/architecture.png)
+
+Compose runs four services. Vite proxies `/api` and `/static/audio/` to the backend. Inside the backend, Whisper transcribes voice notes and librosa builds 15-dimensional acoustic signatures. SQLAlchemy writes library and chat records to PostgreSQL. The Chroma HTTP client reads and writes separate text and audio indexes at `chromadb:8000` (host port `8001`). Original recordings live in the bind-mounted `backend/static/audio/` directory. In live mode, the backend sends text to watsonx.ai for embeddings and sends the question and selected excerpts for generation. [Compose configuration](docker-compose.yml) · [Vite proxy](frontend/vite.config.ts) · [Vector collections](ai/utils/vector_store.py)
+
+[Original hackathon architecture image](https://github.com/user-attachments/assets/161ec78d-94d6-4bd8-be45-6a2e75a69f55)
 
 ---
 
 ## How It Works
+
+![Three steps: capture the incident, find past records and review the evidence](documentation/workflow.png)
 
 ```
 Bob (veteran, 30 years on the floor)
@@ -102,6 +134,26 @@ With 40 normal recordings from ID 00 as references, the first acoustic result ma
 
 To check the configured watsonx embedding and generation models with a synthetic, unconfirmed press incident, run `FORGEMEMORY_TEST_LIVE=1 DEMO_MODE=false python -m unittest -v ai.test_live_answers`. This opt-in check uses the configured account, verifies a source citation and prints both answers for review. A reviewer must still check whether the answer preserves uncertainty, avoids invented parts and gives safe guidance.
 
+### Regression tests and API checks
+
+The regression suite exercises two failures that can change an engineer’s decision. One fixture puts another press first in the search results and checks which excerpts actually enter the generation prompt. Another submits a typed note with a document and checks that both texts reach the index and the library. Run the suite from the repository root:
+
+```bash
+docker compose run --rm --no-deps \
+  -e DEMO_MODE=true -e CHROMA_HOST= -e CHROMA_PERSIST_DIR=/tmp/fm-test \
+  -e DATABASE_URL=sqlite:// backend python -m unittest -v ai.test_pipelines test_ingest
+```
+
+The recorded local checks included 14 passing regressions, a production frontend build, and a browser check from upload through playback and source display. After a Chroma backup, restore and container replacement, seven library entries retained their text and audio hashes. In a separate test with up to four concurrent queries, all 12 pump and valve requests returned a source for the requested equipment. These checks are repeatable locally. The repository has no push or pull-request test workflow.
+
+| API under `/api/v1` | Request and result |
+|---|---|
+| `POST /ingest`, `POST /ingest/voice` | Submit a title with notes or a file as multipart form data. The voice route accepts a recording and optional notes. Both return a library record ID. |
+| `POST /query`, `POST /query/multimodal` | Send a JSON question or a multipart recording with an optional question. The response contains `answer` and `context`, including the retrieved excerpts. |
+| `GET /knowledge`, `GET /knowledge/{id}` | Page through saved records with `skip` and `limit`, or fetch one record by ID. |
+
+The last live-model check stopped at watsonx authentication. Citation accuracy and adherence to safety instructions in real Granite answers still require validation.
+
 ### Demo mode
 
 Set `DEMO_MODE=true` to run the full stack without watsonx credentials; generation and embeddings return stubbed values so the app flow can be tested end to end.
@@ -156,6 +208,11 @@ Start PostgreSQL and ChromaDB first (easiest via `docker compose up postgres chr
 cd backend
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt -r ../ai/requirements.txt
+# Load the root project settings into the backend process
+set -a
+. ../.env
+set +a
+export CHROMA_HOST=localhost CHROMA_PORT=8001
 PYTHONPATH=.. uvicorn main:app --reload --port 8000
 
 # Frontend (new terminal)
