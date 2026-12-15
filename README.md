@@ -64,7 +64,7 @@ Floor workers can save a repair note and a machine recording together. An engine
 
 ![Docker Compose services, backend storage and the external watsonx.ai connection](documentation/architecture.png)
 
-Compose runs four services. Vite proxies `/api` and `/static/audio/` to the backend. Inside the backend, Whisper transcribes voice notes and librosa builds 15-dimensional acoustic signatures. SQLAlchemy writes library and chat records to PostgreSQL. The Chroma HTTP client reads and writes separate text and audio indexes at `chromadb:8000` (host port `8001`). Original recordings live in the bind-mounted `backend/static/audio/` directory. In live mode, the backend sends text to watsonx.ai for embeddings and sends the question and selected excerpts for generation. [Compose configuration](docker-compose.yml) · [Vite proxy](frontend/vite.config.ts) · [Vector collections](ai/utils/vector_store.py)
+Compose runs four services. Vite proxies `/api` and `/static/audio/` to the backend. Inside the backend, Whisper transcribes voice notes and librosa builds 40-dimensional acoustic signatures. SQLAlchemy writes library and chat records to PostgreSQL. The Chroma HTTP client reads and writes separate text and audio indexes at `chromadb:8000` (host port `8001`). Original recordings live in the bind-mounted `backend/static/audio/` directory. In live mode, the backend sends text to watsonx.ai for embeddings and sends the question and selected excerpts for generation. [Compose configuration](docker-compose.yml) · [Vite proxy](frontend/vite.config.ts) · [Vector collections](ai/utils/vector_store.py)
 
 [Original hackathon architecture image](https://github.com/user-attachments/assets/161ec78d-94d6-4bd8-be45-6a2e75a69f55)
 
@@ -82,7 +82,7 @@ Bob (veteran, 30 years on the floor)
 
 ForgeMemory
   └── Whisper (local) → transcript
-  └── librosa → acoustic signature (MFCC, spectral centroid, RMS energy)
+  └── librosa → acoustic signature (how each frequency band fluctuates)
   └── Granite embeddings → ChromaDB (separate text and audio collections)
 
 Jay (new hire)
@@ -104,7 +104,7 @@ LLM              IBM watsonx.ai — ibm/granite-8b-code-instruct
 Embeddings       IBM watsonx.ai — ibm/granite-embedding-278m-multilingual
 Vector Store     ChromaDB (text and acoustic collections)
 Speech-to-Text   OpenAI Whisper, run locally
-Audio Analysis   librosa (MFCC, spectral centroid, RMS energy)
+Audio Analysis   librosa (per-band mel energy fluctuation)
 Deployment       Docker Compose
 ```
 
@@ -114,7 +114,7 @@ Deployment       Docker Compose
 
 ### Acoustic fingerprinting
 
-Machine noise is treated as a signal, not as speech. librosa extracts 13 Mel-frequency cepstral coefficients (waveform shape), the spectral centroid (timbre) and RMS energy (volume), each averaged over time and concatenated into a compact acoustic signature. Signatures are stored in a dedicated ChromaDB collection with cosine distance, so "what does this sound like?" becomes a nearest-neighbor query over past incidents.
+Machine noise is treated as a signal, not as speech. librosa splits a recording into 40 mel frequency bands and measures how strongly the level of each band fluctuates over time, in dB. Those 40 values form the acoustic signature. Recording volume shifts every band equally and cancels out, and silent frames are ignored. Signatures are stored in a dedicated ChromaDB collection with cosine distance, so "what does this sound like?" becomes a nearest-neighbor query over past incidents.
 
 ### Ingestion pipeline
 
@@ -130,7 +130,20 @@ Include an explicit label such as `Machine ID: SP-200` in the question and the c
 
 The local evaluation uses the mono MIMII subset published by WSU, derived from Purohit et al. (Hitachi, 2019) under CC BY-SA 4.0. The evaluator checks the supplied SHA-256 hashes and rejects repeated files. Place the subset's `audio/` and `metadata.csv` together in `data/reliability/mimii/` and retain its license. From the repository root, run `python -m ai.evaluate_retrieval data/reliability/mimii`. The script uses a temporary local vector store. [Pinned audio and attribution](https://github.com/WSU-AI-in-ME/ai-in-me-1/tree/8ad4f4bf0a4a7e506b9660e94d31f4b2310e2b47/data/mimii) · [Original MIMII dataset](https://doi.org/10.5281/zenodo.3384388)
 
-With 40 normal recordings from ID 00 as references, the first acoustic result matched the machine type on **30 of 80** normal recordings from IDs 04 and 06 (fan 5/20, pump 11/20, slider 3/20, valve 11/20). ID 02 was used separately for exploration. All 80 queries requested equipment context. In a separate same-fan check, a balanced gallery of 20 normal and anomalous recordings from fan ID 06 yielded matching condition labels for 7/10 normal and 7/10 anomalous queries. With the optional `--stress` flag, the same 80 queries matched the machine type 28 times at half amplitude and 23 times with added white noise at 10 dB SNR (fixed seed). All 160 perturbed queries requested equipment context. This subset measures retrieval only. It provides no confirmed repair outcomes or evidence of deployment accuracy.
+With 40 normal recordings from ID 00 as references, the first acoustic result matched the machine type on **35 of 80** normal recordings from IDs 04 and 06 (fan 11/20, pump 6/20, slider 0/20, valve 18/20). All 80 queries requested equipment context. The signature was chosen on IDs 00 and 02 only, then measured on IDs 04 and 06.
+
+| Check on recordings not used to choose the signature | Previous signature | Current signature |
+|---|---:|---:|
+| Nearest other recording is from the same machine (8 machines) | 44/80 | **69/80** |
+| Same check, excluding that machine's segments within 50 positions | 33/80 | **58/80** |
+| Machine type of an unseen unit | 30/80 | 35/80 |
+| Machine type, half amplitude | 28/80 | 35/80 |
+| Machine type, white noise at 10 dB SNR | 23/80 | 26/80 |
+| Machine type, 0.5 s silent lead-in | 36/80 | 35/80 |
+| Normal or anomalous state of fan ID 06, fixed split (normal, anomalous) | 7/10, 7/10 | 4/10, 8/10 |
+| Same state check, balanced accuracy over all 70 recordings | 57% | 75% |
+
+Finding earlier recordings of the same machine improved clearly. Recognizing the type of an unseen unit did not: the change from 30 to 35 is within chance (paired test, p = 0.49), and pumps and sliders got worse. Use `--stress` for the perturbed rows and `--development` to query ID 02 only while changing features. These IDs have now been measured, so a further change to the signature needs new recordings for an independent check. This subset measures retrieval only. It provides no confirmed repair outcomes or evidence of deployment accuracy.
 
 To check the configured watsonx embedding and generation models with a synthetic, unconfirmed press incident, run `FORGEMEMORY_TEST_LIVE=1 DEMO_MODE=false python -m unittest -v ai.test_live_answers`. This opt-in check uses the configured account, verifies a source citation and prints both answers for review. A reviewer must still check whether the answer preserves uncertainty, avoids invented parts and gives safe guidance.
 
@@ -144,7 +157,7 @@ docker compose run --rm --no-deps \
   -e DATABASE_URL=sqlite:// backend python -m unittest -v ai.test_pipelines test_ingest
 ```
 
-The suite now has 17 tests, including equipment IDs at chunk boundaries. The earlier recorded local checks included 14 passing regressions, a production frontend build, and a browser check from upload through playback and source display. After a Chroma backup, restore and container replacement, seven library entries retained their text and audio hashes. In a separate test with up to four concurrent queries, all 12 pump and valve requests returned a source for the requested equipment. These checks are repeatable locally. The repository has no push or pull-request test workflow.
+The suite now has 19 tests, including equipment IDs at chunk boundaries and rebuilding the acoustic index. The earlier recorded local checks included 14 passing regressions, a production frontend build, and a browser check from upload through playback and source display. After a Chroma backup, restore and container replacement, seven library entries retained their text and audio hashes. In a separate test with up to four concurrent queries, all 12 pump and valve requests returned a source for the requested equipment. These checks are repeatable locally. The repository has no push or pull-request test workflow.
 
 | API under `/api/v1` | Request and result |
 |---|---|
@@ -160,7 +173,7 @@ Set `DEMO_MODE=true` to run the full stack without watsonx credentials; generati
 
 ## Limitations
 
-- Similar sounds can have different causes. Background noise, microphone position, operating speed and load affect retrieval. Averaging acoustic features can hide brief or changing signals.
+- Similar sounds can have different causes. Background noise, microphone position, operating speed and load affect retrieval. The signature describes fluctuation, so it can miss a fault that only changes a steady tone, and it does not reliably recognize the type of a machine that has no recordings yet.
 - Search depends on the quality and coverage of the plant’s records. A nearest neighbor can be unrelated. The prompt asks Granite to withhold unsupported conclusions. No field-calibrated relevance threshold is available.
 - Categories describe work such as Maintenance or Safety. Equipment aliases and free-form names have no authoritative mapping. Older records without an indexed ID can only match within the retrieved candidates. Excerpts have vector IDs, without a reliable link to a library row, author or date.
 - ForgeMemory cannot independently diagnose equipment. Qualified personnel must use official manuals, approved SOPs and site safety procedures. Field diagnostic performance and downtime reductions have yet to be validated. Demo responses exercise the application flow only.
@@ -188,6 +201,12 @@ cp .env.example .env
 ### Existing Docker installations
 
 The pinned Chroma image stores its index under `/data`. Earlier Compose files mounted the named volume at `/chroma/chroma`. If you used that configuration, inspect the running container’s `/config.yaml` and mounts **before** replacing it. If its live index is outside the named volume, stop writes and stop Chroma, retain the old container, and copy the complete persist directory (SQLite database and vector segments) to a separate backup. Restore into an empty volume mounted at `/data`, then verify existing record IDs and a known query. Keep any existing volumes and backup until verification succeeds. PostgreSQL records and uploaded audio need their own backups.
+
+The acoustic signature format has changed, so earlier recordings do not appear in acoustic search until they are indexed again. The backend logs a warning while any are missing. Run this once after updating. It reads the saved recordings, keeps the previous index and can be repeated:
+
+```bash
+docker compose exec backend python -m ai.reindex_audio
+```
 
 ### 2. Run with Docker (recommended)
 
