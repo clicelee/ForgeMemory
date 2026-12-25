@@ -70,3 +70,16 @@ With the new unified "Capture Knowledge" form, you can now seamlessly combine te
 5. **Submit**: Click **Save Knowledge**.
 
 *Result*: The system parses the text file and merges it with the contextual notes you provided.
+
+---
+
+## Scenario 5: Find the Incident Again
+
+**Context**: The next shift hears the same noise and wants to know what happened last time.
+
+**Step-by-Step**:
+1. Save Scenario 1 or 2 first, so that its recording is in the library.
+2. Open the **Assistant** page and record the same sound again: play the saved file near your microphone.
+3. Send the recording without any text.
+
+*Result*: The assistant shows the saved incident first, with its instructions, and asks for the machine ID and the current symptom.
