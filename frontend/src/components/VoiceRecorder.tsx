@@ -18,7 +18,10 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({ onRecordingComplete, isUp
 
   const startRecording = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      // Browsers clean up microphones for calls by default, which removes machine noise.
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      })
       
       // Setup Visualizer
       const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)()
