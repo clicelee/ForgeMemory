@@ -15,8 +15,8 @@ RUN apt-get update && apt-get install -y \
 COPY backend/requirements.txt ./backend_reqs.txt
 COPY ai/requirements.txt ./ai_reqs.txt
 
-# Upgrade pip and install build tools
-RUN pip install --no-cache-dir --upgrade pip setuptools wheel
+# Upgrade pip and install build tools (librosa 0.10.1 needs pkg_resources, which newer setuptools removed)
+RUN pip install --no-cache-dir --upgrade pip "setuptools<81" wheel
 
 # Install CPU-only Torch first (to avoid massive GPU libs)
 RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
