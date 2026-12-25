@@ -1,10 +1,12 @@
 import json
 import os
+import sys
 import unittest
 from unittest.mock import patch
 
 import httpx
 
+from ai.pipelines.stt_pipeline import STTPipeline
 from ai.reindex_text import reindex
 from ai.utils.granite_client import GraniteClient, OpenAICompatibleProvider, granite_client
 from ai.utils.vector_store import TEXT_COLLECTION, vector_store
@@ -71,6 +73,12 @@ class TestEmbeddingModelChange(unittest.TestCase):
             found = vector_store.collection.get(ids=["text_before_change"])
             self.assertEqual(found["documents"], ["Knocking under load."])
             self.assertEqual(found["metadatas"], [{"title": "Earlier note"}])
+
+
+class TestLightServer(unittest.TestCase):
+    def test_recordings_are_accepted_without_loading_speech_recognition(self):
+        with patch.dict(os.environ, LIGHT_SERVER="true"), patch.dict(sys.modules, whisper=None, torch=None):
+            self.assertEqual(STTPipeline().transcribe(__file__), "")
 
 
 if __name__ == "__main__":

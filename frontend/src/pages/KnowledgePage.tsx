@@ -13,17 +13,20 @@ const KnowledgePage = () => {
   const [selectedItem, setSelectedItem] = useState<Knowledge | null>(null)
 
   useEffect(() => {
+    let retry: ReturnType<typeof setTimeout>
     const fetchKnowledge = async () => {
       try {
         const data = await getKnowledgeList()
         setKnowledgeList(data)
-      } catch (err) {
-        console.error(err)
-      } finally {
         setIsLoading(false)
+      } catch (err) {
+        // The server may still be starting.
+        console.error(err)
+        retry = setTimeout(fetchKnowledge, 5000)
       }
     }
     fetchKnowledge()
+    return () => clearTimeout(retry)
   }, [])
 
   const categories = ['All', ...Array.from(new Set(knowledgeList.map(k => k.category)))]

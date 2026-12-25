@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     # Demo Mode
     DEMO_MODE: bool = False
 
+    # For servers with about 512 MB of memory and no lasting storage:
+    # no speech recognition, and sample records after every start
+    LIGHT_SERVER: bool = False
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

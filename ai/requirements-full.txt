@@ -1,0 +1,4 @@
+# Speech recognition and watsonx.ai. Servers started with LIGHT_SERVER=true do not need these.
+ibm-watsonx-ai
+openai-whisper
+torch

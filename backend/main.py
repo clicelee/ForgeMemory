@@ -1,5 +1,6 @@
 import logging
 import os
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -16,6 +17,7 @@ logger = logging.getLogger(__name__)
 from app.core.database import Base, engine
 from app.models import db_models
 from app.api import health, ingest, query, knowledge
+from app.services.sample_data import fill_empty_library
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -23,6 +25,9 @@ async def lifespan(app: FastAPI):
         logger.info("Creating database tables...")
         Base.metadata.create_all(bind=engine)
         logger.info("Database tables ready")
+        if settings.LIGHT_SERVER:
+            # In the background, so that the server can answer while recordings are analyzed.
+            threading.Thread(target=fill_empty_library, daemon=True).start()
     except Exception as e:
         logger.error(f"Database connection failed: {e}")
     yield

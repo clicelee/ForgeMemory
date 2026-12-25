@@ -38,10 +38,12 @@ async def _save_audio(file: UploadFile, filename: Optional[str] = None) -> str:
         buffer.write(await file.read())
     return filename
 
+NO_SPEECH = "Audio recorded with no clear speech or text."
+
 def _combine_voice_content(notes: Optional[str], transcript: str) -> str:
     if notes and transcript:
         return f"Instructions/Notes:\n{notes}\n\nTranscribed Audio:\n{transcript}"
-    return notes or transcript or "Audio recorded with no clear speech or text."
+    return notes or transcript or NO_SPEECH
 
 def _persist_knowledge(db: Session, *, title: str, content: str, category: str,
                        source_type: str, source_name: str, structured_data) -> db_models.Knowledge:
@@ -90,7 +92,7 @@ async def ingest_knowledge(
                 if content and content.strip() and attachment_content:
                     final_content = f"{content}\n\nAttachment ({source_name}):\n{attachment_content}"
                 else:
-                    final_content = attachment_content or content or ""
+                    final_content = attachment_content or content or (NO_SPEECH if audio_path else "")
             except HTTPException:
                 raise
             except Exception as fe:
