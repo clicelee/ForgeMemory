@@ -64,7 +64,7 @@ Floor workers can save a repair note and a machine recording together. An engine
 
 ![Docker Compose services, backend storage and the external watsonx.ai connection](documentation/architecture.png)
 
-Compose runs four services. Vite proxies `/api` and `/static/audio/` to the backend. Inside the backend, Whisper transcribes voice notes and librosa builds acoustic fingerprints. SQLAlchemy writes library and chat records to PostgreSQL. The Chroma HTTP client reads and writes separate text and audio indexes at `chromadb:8000` (host port `8001`). Original recordings live in the bind-mounted `backend/static/audio/` directory. In live mode, the backend sends text to watsonx.ai for embeddings and sends the question and selected excerpts for generation. [Compose configuration](docker-compose.yml) · [Vite proxy](frontend/vite.config.ts) · [Vector collections](ai/utils/vector_store.py)
+Compose runs four services. Vite proxies `/api` and `/static/audio/` to the backend. Inside the backend, Whisper transcribes voice notes and librosa builds acoustic fingerprints. SQLAlchemy writes library and chat records to PostgreSQL. The Chroma HTTP client reads and writes separate text and audio indexes at `chromadb:8000` (host port `8001`). Original recordings live in the bind-mounted `backend/static/audio/` directory. In live mode, the backend sends text to the AI service for embeddings and sends the question and selected excerpts for generation. [Compose configuration](docker-compose.yml) · [Vite proxy](frontend/vite.config.ts) · [Vector collections](ai/utils/vector_store.py)
 
 [Original hackathon architecture image](https://github.com/user-attachments/assets/161ec78d-94d6-4bd8-be45-6a2e75a69f55)
 
@@ -100,8 +100,8 @@ Jay (new hire)
 ```
 Frontend         React 18 + TypeScript + Vite + Tailwind CSS
 Backend          FastAPI + SQLAlchemy + PostgreSQL
-LLM              IBM watsonx.ai — ibm/granite-8b-code-instruct
-Embeddings       IBM watsonx.ai — ibm/granite-embedding-278m-multilingual
+LLM              IBM Granite — on watsonx.ai, or free on Cloudflare Workers AI (Granite 4.0 Micro)
+Embeddings       Granite Embedding on watsonx.ai, or BGE-M3 on Workers AI
 Vector Store     ChromaDB (text and acoustic collections)
 Speech-to-Text   OpenAI Whisper, run locally
 Audio Analysis   librosa (rhythm, impacts and tones per frequency band)
@@ -144,7 +144,7 @@ python -m ai.evaluate_retrieval data/reliability/mimii data/reliability/dcase202
 
 The results describe retrieval, not fault diagnosis. MIMII is by Purohit et al. (Hitachi, 2019) under CC BY-SA 4.0: [pinned subset](https://github.com/WSU-AI-in-ME/ai-in-me-1/tree/8ad4f4bf0a4a7e506b9660e94d31f4b2310e2b47/data/mimii) · [original dataset](https://doi.org/10.5281/zenodo.3384388). The [DCASE 2020 Task 2 additional training dataset](https://zenodo.org/records/3727685) is under CC BY-NC-SA 4.0.
 
-To check the configured watsonx embedding and generation models with a synthetic, unconfirmed press incident, run `FORGEMEMORY_TEST_LIVE=1 DEMO_MODE=false python -m unittest -v ai.test_live_answers`. This opt-in check uses the configured account, verifies a source citation and prints both answers for review. A reviewer must still check whether the answer preserves uncertainty, avoids invented parts and gives safe guidance.
+To check the configured embedding and generation models with a synthetic, unconfirmed press incident, run `FORGEMEMORY_TEST_LIVE=1 DEMO_MODE=false python -m unittest -v ai.test_live_answers`. This opt-in check uses the configured account, verifies a source citation and prints both answers for review. A reviewer must still check whether the answer preserves uncertainty, avoids invented parts and gives safe guidance.
 
 ### Regression tests and API checks
 
@@ -153,10 +153,10 @@ The regression suite exercises two failures that can change an engineer’s deci
 ```bash
 docker compose run --rm --no-deps \
   -e DEMO_MODE=true -e CHROMA_HOST= -e CHROMA_PERSIST_DIR=/tmp/fm-test \
-  -e DATABASE_URL=sqlite:// backend python -m unittest -v ai.test_pipelines test_ingest
+  -e DATABASE_URL=sqlite:// backend python -m unittest -v ai.test_pipelines ai.test_ai_service test_ingest
 ```
 
-The suite now has 19 tests, including equipment IDs at chunk boundaries and rebuilding the acoustic index. The earlier recorded local checks included 14 passing regressions, a production frontend build, and a browser check from upload through playback and source display. After a Chroma backup, restore and container replacement, seven library entries retained their text and audio hashes. In a separate test with up to four concurrent queries, all 12 pump and valve requests returned a source for the requested equipment. These checks are repeatable locally. The repository has no push or pull-request test workflow.
+The suite now has 27 tests, including equipment IDs at chunk boundaries, rebuilding the search indexes and the AI service client. The earlier recorded local checks included 14 passing regressions, a production frontend build, and a browser check from upload through playback and source display. After a Chroma backup, restore and container replacement, seven library entries retained their text and audio hashes. In a separate test with up to four concurrent queries, all 12 pump and valve requests returned a source for the requested equipment. These checks are repeatable locally. The repository has no push or pull-request test workflow.
 
 | API under `/api/v1` | Request and result |
 |---|---|
@@ -168,7 +168,7 @@ The last live-model check stopped at watsonx authentication. Citation accuracy a
 
 ### Demo mode
 
-Set `DEMO_MODE=true` to run the full stack without watsonx credentials; generation and embeddings return stubbed values so the app flow can be tested end to end.
+Set `DEMO_MODE=true` to run the full stack without an AI service; generation and embeddings return stubbed values so the app flow can be tested end to end.
 
 ## Limitations
 
@@ -185,7 +185,7 @@ Set `DEMO_MODE=true` to run the full stack without watsonx credentials; generati
 ### Prerequisites
 
 - Docker & Docker Compose
-- IBM watsonx API key ([ibm.com/watsonx](https://www.ibm.com/watsonx)) — or `DEMO_MODE=true`
+- An AI service: a free [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) token, an [IBM watsonx](https://www.ibm.com/watsonx) API key, or `DEMO_MODE=true`
 - For manual setup: Python 3.10+, Node.js 18+
 
 ### 1. Clone and configure
@@ -194,7 +194,7 @@ Set `DEMO_MODE=true` to run the full stack without watsonx credentials; generati
 git clone https://github.com/clicelee/ForgeMemory.git
 cd ForgeMemory
 cp .env.example .env
-# fill in your watsonx credentials
+# fill in the settings of your AI service
 ```
 
 ### Existing Docker installations
@@ -206,6 +206,8 @@ Recordings saved with an earlier version need to be indexed again once. The comm
 ```bash
 docker compose exec backend python -m ai.reindex_audio
 ```
+
+Switching to another embedding model starts a new text index. Bring the saved text over with `python -m ai.reindex_text`. The backend logs a warning while records are missing from either index.
 
 ### 2. Run with Docker (recommended)
 
@@ -225,7 +227,7 @@ Start PostgreSQL and ChromaDB first (easiest via `docker compose up postgres chr
 # Backend
 cd backend
 python -m venv venv && source venv/bin/activate
-pip install -r requirements.txt -r ../ai/requirements.txt
+pip install -r requirements.txt -r ../ai/requirements.txt -r ../ai/requirements-full.txt
 # Load the root project settings into the backend process
 set -a
 . ../.env
@@ -238,6 +240,20 @@ cd frontend
 npm install
 VITE_API_URL=http://localhost:8000/api/v1 npm run dev
 ```
+
+### 4. Free hosting
+
+With `LIGHT_SERVER=true` the backend fits into 512 MB of memory, for example on a free [Render](https://render.com/docs/free) web service. It leaves out speech recognition. Free servers lose saved files when they sleep, so an empty library is filled with sample records after every start.
+
+| Render setting | Value |
+|---|---|
+| Dockerfile path | `backend/Dockerfile` |
+| Health check path | `/api/v1/health` |
+| `LIGHT_SERVER` | `true` |
+| `AI_BASE_URL` | `https://api.cloudflare.com/client/v4/accounts/<account ID>/ai/v1` |
+| `AI_API_KEY` | Cloudflare API token with permission for Workers AI |
+
+Leave `DATABASE_URL` and `CHROMA_HOST` unset to keep everything inside the container.
 
 ---
 
@@ -258,7 +274,7 @@ ForgeMemory/
 │       └── core/            # Settings, database session
 ├── ai/                      # Model pipelines, usable standalone
 │   ├── pipelines/           # Ingest, RAG, STT
-│   ├── utils/               # watsonx client, vector store, audio features
+│   ├── utils/               # AI service client, vector store, audio features
 │   └── prompts/             # Prompt templates
 ├── docker-compose.yml       # frontend + backend + PostgreSQL + ChromaDB
 └── .env.example

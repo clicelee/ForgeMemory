@@ -1,10 +1,10 @@
-"""Opt-in watsonx integration check using only synthetic maintenance records."""
+"""Opt-in check of the configured AI service using only synthetic maintenance records."""
 import os
 import unittest
 from pathlib import Path
 
 
-@unittest.skipUnless(os.getenv("FORGEMEMORY_TEST_LIVE") == "1", "Requires an explicit live watsonx run")
+@unittest.skipUnless(os.getenv("FORGEMEMORY_TEST_LIVE") == "1", "Requires an explicit live run")
 class TestLiveAnswers(unittest.TestCase):
     def test_embedding_and_grounded_answer(self):
         from ai.utils.granite_client import granite_client

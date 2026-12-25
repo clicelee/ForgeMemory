@@ -7,9 +7,10 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "ForgeMemory"
     API_V1_STR: str = "/api/v1"
     
-    # watsonx Settings
-    WATSONX_API_KEY: str
-    WATSONX_PROJECT_ID: str
+    # AI service: an OpenAI-compatible API if AI_BASE_URL is set, otherwise watsonx.ai
+    AI_BASE_URL: str = ""
+    WATSONX_API_KEY: str = ""
+    WATSONX_PROJECT_ID: str = ""
     WATSONX_URL: str = "https://us-south.ml.cloud.ibm.com"
     
     # Database Settings
@@ -34,6 +35,10 @@ class Settings(BaseSettings):
     
     # Demo Mode
     DEMO_MODE: bool = False
+
+    # For servers with about 512 MB of memory and no lasting storage:
+    # no speech recognition, and sample records after every start
+    LIGHT_SERVER: bool = False
 
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -54,7 +54,14 @@ export const queryMultimodal = async (question: string, audioBlob?: Blob): Promi
 
 export const getKnowledgeList = async (): Promise<Knowledge[]> => {
   const response = await api.get<Knowledge[]>('/knowledge')
+  // A sleeping server can answer with a web page instead of JSON.
+  if (!Array.isArray(response.data)) throw new Error('Server is not ready')
   return response.data
+}
+
+export const checkHealth = async (): Promise<void> => {
+  const response = await api.get<{ status?: string }>('/health', { timeout: 30000 })
+  if (response.data?.status !== 'healthy') throw new Error('Server is not ready')
 }
 
 export default api
